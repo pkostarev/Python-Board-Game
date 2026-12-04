@@ -52,6 +52,26 @@ button { cursor: pointer; }
 .example { display: flex; align-items: center; gap: 8px; color: var(--muted); }
 select { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; color: var(--ink); max-width: 250px; }
 .transport { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+/* task picker: arrows and list form one control */
+.tasknav { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 7px; background: var(--panel-2); overflow: hidden; min-width: 0; }
+.tasknav .btn { border: 0; border-radius: 0; background: transparent; min-height: 34px; padding: 6px 9px; }
+.tasknav .btn:hover:not(:disabled) { background: var(--panel); }
+.tasknav select { border: 0; border-left: 1px solid var(--line); border-radius: 0; background: transparent; min-width: 230px; max-width: 360px; padding: 6px 8px; font-weight: 600; }
+.tasknav-pos { display: flex; align-items: center; padding: 0 8px; border-right: 1px solid var(--line); font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tasknav-pos:empty { display: none; }
+.transport .status { margin-right: 6px; white-space: nowrap; }
+.transport .btn.primary { min-width: 168px; }
+kbd.step-hint { font: 11px var(--mono, monospace); color: var(--muted); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 1px 6px; background: var(--panel-2); }
+.tb-actions { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.tb-grow { flex: 1; }
+.tb-actions .btn { min-height: 32px; font-size: 13.5px; }
+#taskCheck.done { display: none; }
+@media (max-width: 1420px) {
+  .brand .brand-name { display: none; }
+  .tasknav select { min-width: 170px; max-width: 260px; }
+  .transport .btn.primary { min-width: 140px; }
+  .bar { gap: 10px; }
+}
 .btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--panel-2); border-radius: 6px; padding: 6px 11px; min-height: 34px; white-space: nowrap; }
 .btn:hover:not(:disabled) { border-color: var(--muted); }
 .btn:disabled { opacity: .45; cursor: default; }
@@ -61,7 +81,7 @@ select { background: var(--panel-2); border: 1px solid var(--line); border-radiu
 .btn svg { width: 15px; height: 15px; flex: none; }
 .speed { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
 .speed input { width: 86px; accent-color: var(--accent-fill); }
-.status { font-size: 13px; color: var(--muted); min-width: 96px; text-align: right; }
+.status { font-size: 13px; color: var(--muted); text-align: right; }
 .status b { color: var(--ink); font-weight: 700; }
 .status.err b { color: var(--err); }
 
@@ -372,23 +392,25 @@ details[open] > summary { margin-bottom: 8px; }
   <header class="bar">
     <div class="brand">
       <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="4" fill="#bbc7c6"/><rect x="4" y="5" width="11" height="6" rx="1.5" fill="#d8a13b"/><rect x="11" y="15" width="11" height="6" rx="1.5" fill="#9973b6"/><rect x="8.5" y="11" width="2" height="4" fill="#546b79"/><circle cx="19.5" cy="8" r="2.6" fill="#f09c93"/></svg>
-      Python-Lager
+      <span class="brand-name">Python-Lager</span>
     </div>
     <div class="seg" role="radiogroup" aria-label="Spielmodus">
       <button class="segbtn" id="modeGuided" role="radio" aria-checked="false" title="Kurze Tour: was du hier siehst und wie du lernst">Einführung</button>
       <button class="segbtn" id="modeFree" role="radio" aria-checked="true" title="Aufträge bauen und Programme verstehen">Aufgaben</button>
     </div>
-    <select id="example" aria-label="Beispiel oder Mission laden" title="Beispiel oder Mission"></select>
-    <button class="btn" id="prevTaskBtn" title="Vorige Aufgabe">Vorige</button>
-    <button class="btn" id="nextTaskBtn" title="Nächste Aufgabe">Nächste</button>
-    <button class="btn" id="puzzleBtn" title="Die Zeilen der Aufgabe kommen gemischt als Teile. Bau das Programm selbst.">Als Puzzle bauen</button>
+    <div class="tasknav" role="group" aria-label="Aufgabe wählen">
+      <button class="btn icon" id="prevTaskBtn" title="Vorige Aufgabe" aria-label="Vorige Aufgabe"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <select id="example" aria-label="Aufgabe wählen" title="Aufgabe wählen"></select>
+      <span class="tasknav-pos" id="taskPos" aria-live="polite"></span>
+      <button class="btn icon" id="nextTaskBtn" title="Nächste Aufgabe" aria-label="Nächste Aufgabe"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
     <div class="transport" role="toolbar" aria-label="Programm steuern">
-      <button class="btn primary" id="runBtn" title="Start oder Pause (Strg+Enter)"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg><span>Start</span></button>
-      <span class="step-hint" id="stepHint" hidden>Leertaste</span>
-        <button class="btn" id="stepBtn" title="Einen Schritt ausführen (Alt+→)"><svg viewBox="0 0 16 16"><path d="M3 3v10l7-5z M11 3h2v10h-2z" fill="currentColor"/></svg>Schritt</button>
-      <button class="btn" id="backBtn" title="Einen Schritt zurück (Alt+←)"><svg viewBox="0 0 16 16"><path d="M13 3v10L6 8z M3 3h2v10H3z" fill="currentColor"/></svg>Zurück</button>
-      <button class="btn" id="resetBtn" title="Programm von vorn starten">Von vorn</button>
       <div class="status" id="status" aria-live="polite"></div>
+      <button class="btn" id="resetBtn" title="Programm von vorn starten"><svg viewBox="0 0 16 16"><path d="M3.5 8a4.5 4.5 0 1 0 1.3-3.2M3.5 2.5v2.8h2.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Von vorn</button>
+      <button class="btn" id="backBtn" title="Einen Schritt zurück (Alt+←)"><svg viewBox="0 0 16 16"><path d="M13 3v10L6 8z M3 3h2v10H3z" fill="currentColor"/></svg>Zurück</button>
+        <button class="btn" id="stepBtn" title="Einen Schritt ausführen (Alt+→)"><svg viewBox="0 0 16 16"><path d="M3 3v10l7-5z M11 3h2v10h-2z" fill="currentColor"/></svg>Schritt</button>
+      <button class="btn primary" id="runBtn" title="Start oder Pause (Strg+Enter)"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg><span>Start</span></button>
+      <kbd class="step-hint" id="stepHint" hidden>Leertaste</kbd>
     </div>
   </header>
   <main class="main">
@@ -396,11 +418,16 @@ details[open] > summary { margin-bottom: 8px; }
     <div class="splitter" id="splitSide" role="separator" aria-orientation="vertical" aria-label="Breite von Brett und Seitenleiste ändern" tabindex="0" title="Ziehen zum Ändern der Breite, Doppelklick: zurücksetzen"></div>
     <section class="pane codepane" aria-label="Code">
       <div class="task-box" id="taskBox" hidden>
-        <div class="tb-head"><b id="taskKind">Auftrag</b><button class="btn primary" id="taskCheck">Prüfen</button></div>
+        <div class="tb-head"><b id="taskKind">Auftrag</b></div>
         <div id="taskText"></div>
         <div class="tb-next" id="taskNext"></div>
         <div class="tb-result" id="taskResult" hidden></div>
-        <button class="btn primary" id="nextTask" hidden>Nächste Aufgabe</button>
+        <div class="tb-actions">
+          <button class="btn" id="puzzleBtn" title="Die Zeilen der Aufgabe kommen gemischt als Teile. Bau das Programm selbst.">Als Puzzle bauen</button>
+          <span class="tb-grow"></span>
+          <button class="btn primary" id="taskCheck">Prüfen</button>
+          <button class="btn primary" id="nextTask" hidden>Nächste Aufgabe<svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
       </div>
       <div class="pane-head">Dein Code <small id="codeSub">Das Brett baut sich beim Tippen mit</small></div>
       <div class="editor" id="editor">
@@ -3479,17 +3506,24 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
           // the line itself is a green station on the road; the compartments stand beside it
           const stn = addPart({ part: 'station', x: s.x, y: s.y, color: s.color, name: s.label, nodeId: s.sid, info: s });
           sticker(stn, s.viaInput ? 'input()' : s.dataNames.join(', ') + ' =', 40, 14, 3, 0);
-          s.dataNames.forEach((n, i) => {
+          const colors = { list: CCOL.list, tuple: CCOL.tuple, dictionary: CCOL.dict, setBin: CCOL.set, stringTray: CCOL.string, instance: CCOL.object };
+          if (mergedBox(s)) {
+            // zahlen = [3, 8, 5, 2]: the tray stands right beside the station and carries the name, no socket in between
+            const cx = boxX(s), part = s.container === 'tuple' ? 'list' : s.container;
+            const c = addPart({ part, x: cx, y: s.y, color: colors[s.container], info: { container: s.container, sid: s.sid, line: s.line, named: s.dataNames[0] } }); support(c);
+            if (s.container === 'tuple') addPart({ part: 'tupleRail', x: cx, y: s.y, z: 16, color: CCOL.rail });
+            nameTape(c, s.dataNames[0], s.container);
+          }
+          else s.dataNames.forEach((n, i) => {
             const base = CCOL.socket;
             const m = addPart({ part: 'variable', x: sockX(s, i), y: s.y, color: base, name: '', info: s });
             m.userData.dataSock = s.sid + '|' + i; m.userData.baseColor = base;
             sticker(m, s.dataNames[i], 30, 9, 0, -19, true);
           });
-          if (s.container) {
+          if (s.container && !mergedBox(s)) {
             const x0 = sockX(s, s.dataNames.length);
             const cx = ['list', 'tuple', 'stringTray'].includes(s.container) ? x0 + 60 : x0 + 30;
             const part = s.container === 'tuple' ? 'list' : s.container;
-            const colors = { list: CCOL.list, tuple: CCOL.tuple, dictionary: CCOL.dict, setBin: CCOL.set, stringTray: CCOL.string, instance: CCOL.object };
             const c = addPart({ part, x: cx, y: s.y, color: colors[s.container], info: { container: s.container, sid: s.sid } }); support(c);
             if (s.container === 'tuple') addPart({ part: 'tupleRail', x: cx, y: s.y, z: 16, color: CCOL.rail });
           }
@@ -3510,12 +3544,22 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
       if (blind) applyBlind();
       for (const r of plan.routes) addPart({ part: 'route', x: r.x, y: r.y, rotation: r.rot, color: CCOL.route, info: r.exit ? { exitRoad: true } : undefined });
       for (const s of plan.signs) { const g = addPart({ part: 'sign', x: s.x, y: s.y, color: s.color, name: s.label, labelSize: s.small ? 6.5 : 10 }); g.userData.flagRow = s.small ? s.y : null; }
-      const xs = plan.stations.map(s => s.kind === 'data' ? sockX(s, s.dataNames.length - 1) + 30 : s.x), ys = plan.stations.map(s => s.y);   // the board also carries the compartments
+      const xs = plan.stations.map(s => s.kind === 'data' ? (mergedBox(s) ? boxX(s) + boxHalf(s) : sockX(s, s.dataNames.length - 1) + 30) : s.x), ys = plan.stations.map(s => s.y);   // the board also carries the compartments
       ensurePanels(Math.min(...xs, 0) - 40, Math.max(...xs) + 40, Math.min(...ys) - 40, plan.memY + 60);
     }
 
     // compartment i of an assignment row: beside the station, after the workbench if the line calculates
-    function sockX(st, i) { return st.x + (st.calc ? 195 : 60) + 60 * i; }
+    function sockX(st, i) { const v = st.x + (st.calc ? 195 : 75) + 60 * i; return 15 + Math.round((v - 15) / 30) * 30; }   // on the peg grid, like the printed socket
+    // a literal list / dict / set / string bound to ONE name: no extra socket, the name is taped on the container itself
+    const LISTLIKE = ['list', 'tuple', 'stringTray'];
+    const mergedBox = st => st.kind === 'data' && !!st.container && st.dataNames.length === 1;
+    const boxX = st => sockX(st, 0) + (LISTLIKE.includes(st.container) ? 30 : 0);
+    const boxHalf = st => LISTLIKE.includes(st.container) ? 52 : 28;
+    function nameTape(c, name, container) {
+      const ll = LISTLIKE.includes(container), hy = ll ? (container === 'stringTray' ? 13 : 15) : 28, hx = ll ? 52 : 28;
+      const w = Math.min(2 * hx - 4, Math.max(26, 6 * name.length + 8));
+      sticker(c, name, w, 9, -hx + w / 2 + 2, -(hy + (ll ? 12 : 5.5)), true);   // in front, like the name under every socket (lists: below the index stickers)
+    }
     // ---- memory rendering ----
     // Every name sits on the row of the statement that first created it, in the names strip to the right of
     // its lane; the object it refers to (tray, bin, pallet, string tray, rack) follows right after the socket.
@@ -3550,6 +3594,14 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
       return tok;
     }
     function opText(I, v, sub) { if (v === undefined) return ''; if (v && v.skipped) return { main: '–', sub: 'übersprungen' }; return { main: valueText(I, v, 14), sub: '' }; }
+    // the [0] [1] ... stickers go on the tray that is actually on the board (the printed one, when the memory copy is hidden)
+    function idxHost(tray, x, y) { if (tray.visible) return tray; return parts.find(m => m.userData.info && m.userData.info.container && Math.abs(m.position.x - x) < 1 && Math.abs(m.position.y - y) < 1) || tray; }
+    function idxStickers(host, list) {
+      const key = list.map(a => a[0] + '@' + a[3]).join('|'); if (host.userData.idxKey === key) return;
+      host.children.filter(c => c.userData.idx).forEach(c => { host.remove(c); if (c.material.map) c.material.map.dispose(); c.material.dispose(); c.geometry.dispose(); });
+      const n0 = host.children.length; list.forEach(a => sticker(host, a[0], a[1], a[2], a[3], a[4], true)); host.children.slice(n0).forEach(c => { c.userData.idx = true; });
+      host.userData.idxKey = key;
+    }
     const lift = (m, x, y) => { if (m && m.userData.sprite) m.userData.sprite.position.set(x, y, 26); };
 
     let lastSigs = new Map(), animateNext = false, lastItems = new Map(), lastConts = new Set(), lastSockCol = new Map();
@@ -3615,7 +3667,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
         const from = benchResult ? benchResult.position.clone() : fork.on && fork.g.visible ? forkTip() : pawn.visible ? pawn.position.clone() : null;
         if (fork.on && placements.some(p => lastSigs.get(p.key) !== p.sig)) fork.liftUntil = performance.now() + 650;
         if (from) placements.forEach(p => {
-          if (lastSigs.get(p.key) === p.sig) return;
+          if (lastSigs.get(p.key) === p.sig || p.ghost) return;
           if (p.ring) p.ring.visible = false;
           // overwriting: the old package is lifted off the shelf and carried away first
           const old = lastVals.get(p.key);
@@ -3665,7 +3717,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
         });
       }
       // remember what lies on each shelf (to carry the old package away when it is overwritten)
-      lastVals = new Map(placements.map(p => [p.key, { col: p.col, text: p.mesh.userData.name, x: p.mesh.position.x, y: p.mesh.position.y, part: p.mesh.userData.part }]));
+      lastVals = new Map(placements.filter(p => !p.ghost).map(p => [p.key, { col: p.col, text: p.mesh.userData.name, x: p.mesh.position.x, y: p.mesh.position.y, part: p.mesh.userData.part }]));
       lastSigs = sigs; animateNext = false;
       parts.forEach(m => { if (m.userData.dataSock) m.userData.filled = !!(m.userData.sprite && !m.userData.sprite.visible); });
       codeLabels();
@@ -3694,14 +3746,14 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
         if (o.kind === 'list' || o.kind === 'tuple') {
           const n = o.items.length, trays = Math.max(1, Math.min(6, Math.ceil(n / 4)));
           for (let t = 0; t < trays; t++) {
-            const tx = x + 60 + 96 * t;
+            const tx = x + 60 + 120 * t;
             const tray = addPart({ part: 'list', x: tx, y, color: o.kind === 'tuple' ? CCOL.tuple : CCOL.list, name: t === 0 ? `${o.ref}: ${o.view || o.kind}, len ${n}` : '', labelSize: 6 }, true); hide(tray);
             if (o.kind === 'tuple' && !(t === 0 && tray.visible === false)) addPart({ part: 'tupleRail', x: tx, y, z: 16, color: CCOL.rail }, true);
             if (t === 0) lift(tray, tx, y + 21);
             for (let k = 0; k < 4; k++) { const idx = t * 4 + k; if (idx >= n) break; reg(o.ref + '|' + idx, o.ref, tokenFor(o.items[idx], tx - 36 + 24 * k, y, { main: short(o.items[idx]), sub: '' }, 8, 5.6), o.items[idx]); }
-            for (let k = 0; k < 4; k++) { const idx = t * 4 + k; if (idx < Math.max(n, 1)) sticker(tray, `[${idx}]`, 14, 6, -36 + 24 * k, -16, true); }
+            { const L = []; for (let k = 0; k < 4; k++) { const idx = t * 4 + k; if (idx < Math.max(n, 1)) L.push([`[${idx}]`, 14, 6, -36 + 24 * k, -16]); } idxStickers(idxHost(tray, tx, y), L); }
           }
-          w = 96 * trays + 24;
+          w = 120 * trays;
           if (n > 24) { addPart({ part: 'card', x: x + w + 25, y, z: 6, color: '#f4f0de', name: `+${n - 24} more items`, labelSize: 4.4 }, true); w += 60; }
           for (const it of o.items) if (isHeap(it) && !placed.has(it)) w += drawObject(it, x + w, y);
         } else if (o.kind === 'dict') {
@@ -3773,48 +3825,62 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
       parts.forEach(m => { if (m.userData.dataSock) { dataSock.set(m.userData.dataSock, m); m.material.color.set(m.userData.baseColor); if (m.userData.sprite) m.userData.sprite.visible = labelsOn; } });
       // rows top to bottom, so the first creator of a shared object holds it on its row
       [...rows.values()].sort((a, b) => b.st.y - a.st.y).forEach(({ st, entries }) => {
-        const y = st.y, isData = st.kind === 'data';
+        const y = st.y, isData = st.kind === 'data', merged = isData && mergedBox(st);
         // a socket stop holds its own names in the aisle; other stops keep their names just right of the station
-        let x = isData ? sockX(st, st.dataNames.length) : st.x + 135, lastK = 0;
+        let x = merged ? Math.ceil((boxX(st) + boxHalf(st) + 16 - 15) / 30) * 30 + 15 : isData ? sockX(st, st.dataNames.length) : st.x + 135, lastK = 0;
+        const bx0 = merged ? boxX(st) - (LISTLIKE.includes(st.container) ? 60 : 30) : 0;
         entries.sort((a, b) => a.fr.k - b.fr.k);
         for (const e of entries) {
           const di = isData && e.fr.k === 0 ? st.dataNames.indexOf(e.name) : -1;
+          const fromLayout = di === 0 && st.container;
+          const kindMatch = fromLayout && ({ list: 'list', tuple: 'tuple', dictionary: 'dict', setBin: 'set', instance: 'object' })[st.container] === (e.v && e.v.kind);
+          const withTray = typeof e.v === 'string' && plan.charNames && plan.charNames.has(e.name);
+          // the value IS the named container: nothing goes on a socket, the items lie in the tray
+          const intoBox = merged && di === 0 && (kindMatch || (st.container === 'stringTray' && withTray));
           let sx, dynSock = null, dataSockFor = null;
-          if (di >= 0) sx = sockX(st, di);
+          if (intoBox) sx = boxX(st) - boxHalf(st) + 10;
+          else if (di >= 0 && !merged) sx = sockX(st, di);
           else {
             if (e.fr.k !== lastK) { addPart({ part: 'card', x: x + 10, y, z: 6, color: CCOL.paper, name: `call ${e.fr.k + 1}`, labelSize: 4.4 }, true); x += 60; lastK = e.fr.k; }
             sx = x; dynSock = addPart({ part: 'variable', x: sx, y, color: CCOL.socket }, true); x += 60;
           }
           const tcol = VCOL[vkind(e.v)];
-          if (di >= 0) { const sock = dataSock.get(st.sid + '|' + di); if (sock) { if (sock.userData.sprite && !api.keepCodeLabels) sock.userData.sprite.visible = false; } dataSockFor = sock; }
+          if (di >= 0 && !merged) { const sock = dataSock.get(st.sid + '|' + di); if (sock) { if (sock.userData.sprite && !api.keepCodeLabels) sock.userData.sprite.visible = false; } dataSockFor = sock; }
           const ring = typeRing(sx, y, tcol);
-          const withTray = typeof e.v === 'string' && plan.charNames && plan.charNames.has(e.name);
           const tw = TYPE_WORD[RT.typeName(e.v)];
           const label = withTray ? { main: '→ str', sub: '' } : { main: valueText(I, e.v, 18), sub: '' };
           if (dynSock) sticker(dynSock, e.name, 30, 9, 0, -19, true);   // loop variables, parameters: the name on tape, like every socket
           const tok = tokenFor(e.v, sx, y, label, 8, 7);
+          const box = intoBox ? parts.find(m => m.userData.info && m.userData.info.container && m.userData.info.sid === st.sid) : null;
+          if (intoBox) { tok.visible = false; tok.userData.ghost = true; }
           tintSock(dataSockFor || dynSock, tcol);
-          placements.push({ key: `${e.fr.lane}|${e.fr.k}|${e.name}`, mesh: tok, sig: (isHeap(e.v) ? e.v.ref + ':' : '') + I.repr(e.v), sock: dataSockFor || dynSock, ring, col: tcol, v: e.v, lane: e.fr.lane, k: e.fr.k, name: e.name });
-          const fromLayout = di === 0 && st.container;
-          const kindMatch = fromLayout && ({ list: 'list', tuple: 'tuple', dictionary: 'dict', setBin: 'set', instance: 'object' })[st.container] === (e.v && e.v.kind);
-          if (isHeap(e.v) && !placed.has(e.v)) x += drawObject(e.v, x, y, kindMatch);
+          placements.push({ key: `${e.fr.lane}|${e.fr.k}|${e.name}`, mesh: tok, sig: (isHeap(e.v) ? e.v.ref + ':' : '') + I.repr(e.v), sock: dataSockFor || dynSock, ring, col: tcol, v: e.v, lane: e.fr.lane, k: e.fr.k, name: e.name, ghost: intoBox, box });
+          if (isHeap(e.v) && !placed.has(e.v)) {
+            if (intoBox) {
+              x = Math.max(x, bx0 + drawObject(e.v, bx0, y, kindMatch));
+              // the floating object label moves off the name tape
+              const dt = dyn.find(q => (q.userData.name || '').startsWith(e.v.ref + ':')); if (dt) lift(dt, dt.position.x + 22, dt.position.y + (LISTLIKE.includes(st.container) ? 22 : 36));
+            } else x += drawObject(e.v, x, y, kindMatch);
+          }
           if (withTray && (e.v.length || (fromLayout && st.container === 'stringTray'))) {
+            const xs0 = x; if (intoBox) x = bx0;
             // a long string continues on the next string tray (six characters per tray)
             const chars = Array.from(e.v), skey = 'str:' + st.sid + ':' + e.fr.k + ':' + e.name;
             const trays = Math.max(1, Math.min(8, Math.ceil(chars.length / 6)));
             for (let t = 0; t < trays; t++) {
-              const tx = x + 60 + 96 * t;
+              const tx = x + 60 + 120 * t;
               const tray = addPart({ part: 'stringTray', x: tx, y, color: CCOL.string, name: '', labelSize: 5 }, true);
               if (t === 0 && fromLayout && st.container === 'stringTray') tray.visible = false;
               if (t === 0) lift(tray, tx, y + 20);
-              chars.slice(t * 6, t * 6 + 6).forEach((ch, j) => {
+              const sl = []; chars.slice(t * 6, t * 6 + 6).forEach((ch, j) => {
                 const i = t * 6 + j;
                 const c = addPart({ part: 'character', x: tx - 40 + 16 * j, y, z: 8, color: CCOL.string, name: ch === ' ' ? '␣' : ch, sub: '', labelSize: 5.4 }, true);
-                sticker(tray, String(i), 8, 6, -40 + 16 * j, -16, true);
+                sl.push([String(i), 8, 6, -40 + 16 * j, -16]);
                 reg(skey + '|' + i, skey, c, ch); strTok.set('sv:' + e.v + '|' + i, c);
               });
+              idxStickers(idxHost(tray, tx, y), sl);
             }
-            x += 135 + 96 * (trays - 1);
+            x += 135 + 120 * (trays - 1); if (intoBox) x = Math.max(xs0, x);
             if (chars.length > 48) { addPart({ part: 'card', x: x + 10, y, z: 6, color: '#f4f0de', name: `+${chars.length - 48} more characters`, labelSize: 4 }, true); x += 60; }
           }
           x = Math.ceil((x - 15) / 30) * 30 + 15;
@@ -3863,8 +3929,8 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
           if (!nm || !st0) return null;
           const c = placements.filter(p => p.name === nm.name && (p.lane === st0.lane || p.lane === 'main')).sort((a, b) => (b.lane === st0.lane) - (a.lane === st0.lane) || b.k - a.k)[0];
           if (!c) return null;
-          if (nm.index !== undefined && isHeap(c.v)) { const n = c.v.items ? c.v.items.length : 0, i = nm.index < 0 ? n + nm.index : nm.index; return itemMesh.get(c.v.ref + '|' + i) || c.mesh; }
-          return c.mesh;
+          if (nm.index !== undefined && isHeap(c.v)) { const n = c.v.items ? c.v.items.length : 0, i = nm.index < 0 ? n + nm.index : nm.index; return itemMesh.get(c.v.ref + '|' + i) || c.box || c.mesh; }
+          return c.box || c.mesh;
         };
         benchPlay.srcA = find(benchPlay.o.names[0]); benchPlay.srcB = find(benchPlay.o.names[1]);
         const HL = [0x22d3ee, 0xe040fb];
@@ -3882,7 +3948,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
         });
       }
       for (const pl of placements) {
-        if (!isHeap(pl.v) || !pl.mesh.visible && !animateNext) continue;
+        if (pl.ghost || !isHeap(pl.v) || !pl.mesh.visible && !animateNext) continue;
         const box_ = dyn.find(q => (q.userData.name || '').startsWith(pl.v.ref + ':')) || parts.find(q => (q.userData.name || '').startsWith(pl.v.ref + ':'));
         if (!box_) continue;
         const a = new THREE.Vector3(pl.mesh.position.x, pl.mesh.position.y + 6, 16), b = new THREE.Vector3(box_.position.x - 40, box_.position.y + 10, 16);
@@ -4528,6 +4594,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
     }
     function sticker(m, text, w, h, dx, dy, tape) {
       if (!text) return;
+      if (!tape) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox; w = Math.min(w, bb.max.x - bb.min.x - 2.5); h = Math.min(h, bb.max.y - bb.min.y - 2.5); }
       const c = document.createElement('canvas'); c.width = Math.round(w * 12); c.height = Math.round(h * 12); const x = c.getContext('2d');
       x.fillStyle = tape ? '#efe2bf' : '#f6f1e1'; x.fillRect(0, 0, c.width, c.height);
       let fs = c.height * .62; x.font = `700 ${fs}px "JetBrains Mono", ui-monospace, Menlo, monospace`;
@@ -5275,7 +5342,8 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
   window.__lagerPredict = sid => { const m = board && board.parts.find(x => x.userData.nodeId === sid); return m ? predictClick(m) : false; };
   window.__lagerState = () => ({ sid: st.runner.event && st.runner.event.sid, stations: st.plan.stations.map(x => ({ sid: x.sid, kind: x.kind, label: x.label })) });
   $('#taskCheck').onclick = () => { const ok = runChecks(); $('#nextTask').hidden = !ok; };
-  const stepTask = dir => { const L = EXAMPLES.filter(e => e.id !== 'blank'), i = L.findIndex(e => e.id === exSel.value), nx = L[i + dir]; if (nx) loadExample(nx.id); };
+  new MutationObserver(() => { const done = !$('#nextTask').hidden; $('#taskCheck').classList.toggle('done', done); }).observe($('#nextTask'), { attributes: true, attributeFilter: ['hidden'] });
+  const stepTask = dir => { const L = EXAMPLES.filter(e => e.id !== 'blank'), i = L.findIndex(e => e.id === exSel.value), nx = i < 0 ? L[0] : L[i + dir]; if (nx) loadExample(nx.id); };
   $('#prevTaskBtn').onclick = () => stepTask(-1); $('#nextTaskBtn').onclick = () => stepTask(1);
   $('#nextTask').onclick = () => {
     const i = EXAMPLES.findIndex(e => e.id === exSel.value), nx = EXAMPLES.slice(i + 1).find(e => e.id !== 'blank');
@@ -5314,7 +5382,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
     s.className = 'status' + (r.state === 'error' ? ' err' : '');
     const txt = ta.value !== st.code && $('#edMsg').classList.contains('err') ? 'Code reparieren' :
       st.running ? 'Läuft' : r.state === 'input' ? 'Wartet auf Eingabe' : r.state === 'done' ? 'Fertig' : r.state === 'error' ? 'Fehler' : r.steps ? 'Pause' : 'Bereit';
-    s.innerHTML = `<b>${txt}</b><br>Schritt ${r.steps}`;
+    s.innerHTML = `<b>${txt}</b> · Schritt ${r.steps}`;
   }
   function renderAll(opts = {}) {
     const r = st.runner; if (!r) return;
@@ -6038,7 +6106,8 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
     for (const it of row) {
       const lab = it.full || it.label;
       switch (it.kind) {
-        case 'data': parts.push(`Stell einen <b>Variablen-Sockel</b> für ${C(lab)} hin. Ein neuer Name bekommt sein Regalfach dort, wo er zum ersten Mal vorkommt. Der Sockel ist grau; welchen Typ der Wert hat, zeigt die Farbe des Steins, der darauf landet.` + (it.container ? ` Daneben kommt ${CONTAINER_WORDS[it.container]}.` : '')); break;
+        case 'data': if (it.container && it.dataNames && it.dataNames.length === 1) { parts.push(`Stell ${CONTAINER_WORDS[it.container]} direkt neben die Station ${C(lab)} und kleb den Namen ${C(it.dataNames[0])} als Etikett daran. Der Name steht für diesen Behälter, ein eigener Sockel ist nicht nötig. Zeigt später ein zweiter Name auf denselben Behälter (z.&nbsp;B. ${C('kopie = ' + it.dataNames[0])}), bekommt er einen Sockel mit Pfeil.`); break; }
+          parts.push(`Stell einen <b>Variablen-Sockel</b> für ${C(lab)} hin. Ein neuer Name bekommt sein Regalfach dort, wo er zum ersten Mal vorkommt. Der Sockel ist grau; welchen Typ der Wert hat, zeigt die Farbe des Steins, der darauf landet.` + (it.container ? ` Daneben kommt ${CONTAINER_WORDS[it.container]}.` : '')); break;
         case 'cond': parts.push(`Direkt dahinter, wie im Code, kommt die weiße <b>Werkbank</b> mit der Karte ${C(it.bench)}: hier wird ${C(lab)} geprüft.`); break;
         case 'stmt': parts.push(it.bench ? `Stell die <b>Werkbank</b> für ${C(lab)} mit der Karte ${C(it.bench)} hin.` : `Stell eine hellgrüne <b>Station</b> mit der Karte ${C(lab)} hin.`); break;
         case 'print': parts.push(`Stell eine hellgrüne <b>Station</b> für die Ausgabe hin: ${C(lab)}.`); break;
@@ -6276,6 +6345,9 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
   const isWriteTask = x => x.kind === 'build' && /^Termin [67]/.test(x.group || '');
   function showTask(x) {
     const box = $('#taskBox'); $('#taskResult').hidden = true; $('#nextTask').hidden = true;
+    { const L = EXAMPLES.filter(e => e.id !== 'blank'), ix = x ? L.findIndex(e => e.id === x.id) : -1;
+      $('#taskPos').textContent = ix >= 0 ? `${ix + 1} / ${L.length}` : '';
+      $('#prevTaskBtn').disabled = ix <= 0; $('#nextTaskBtn').disabled = ix < 0 ? !L.length : ix >= L.length - 1; }
     if (!x || x.id === 'blank') { box.hidden = true; return; }
     const sl = SLIDES[(x.group || '').split(':')[0]];
     $('#taskKind').textContent = x.title;
