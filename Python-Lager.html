@@ -210,6 +210,29 @@ kbd.step-hint { font: 11px var(--mono, monospace); color: var(--muted); border: 
 .tb-result .good { color: #1f7a3f; font-weight: 700; } .tb-result .bad { color: #b3261e; font-weight: 700; }
 .tb-result .no { color: #7a2a24; } .tb-result .ok { color: #2f6b3f; }
 .pcard.gap { background: #fff3c4; border-style: dashed; }
+/* part tiles: the real piece, its label underneath (puzzle tray and parts bin) */
+.ppart { flex: none; display: inline-flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; padding: 5px 7px 4px; border: 1px solid #c9c4b6; border-radius: 8px; background: #dedacf; cursor: grab; user-select: none; max-width: 320px; }
+.ppart:hover, .ppart:focus-visible { border-color: var(--accent-fill); box-shadow: 0 0 0 2px var(--accent-fill); outline: none; }
+.ppart:active { cursor: grabbing; }
+.ppart img { display: block; pointer-events: none; }
+.ppart.gap { background: #fff3c4; border-style: dashed; }
+.pp-swatch { width: 70px; height: 30px; border-radius: 5px; box-shadow: inset 0 -4px 0 rgba(0,0,0,.18); }
+.pp-label { font: 600 12px/1.25 var(--mono); color: #1f2326; background: #f6f1e1; border: 1px solid rgba(28,41,49,.22); border-radius: 3px; padding: 2px 6px; white-space: pre; max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
+.puzzle-tray:not(.parts-bin) .pt-cards { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 8px 18px; }
+.puzzle-tray .pgroup-row { position: relative; padding-top: 17px; flex-wrap: wrap; align-items: flex-end; }
+.puzzle-tray .pg-name { position: absolute; top: 0; left: 2px; width: auto; }
+.parts-bin .pt-head { flex-wrap: nowrap; margin-bottom: 4px; }
+.parts-bin .pt-btns { flex: none; }
+.bin-cats { display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; flex: 1; min-width: 0; padding: 2px 0; scrollbar-width: thin; }
+.bin-cat { flex: none; }
+.bin-cat { font: 600 12.5px var(--ui, system-ui); padding: 4px 9px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); cursor: pointer; }
+.bin-cat[aria-selected="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; }
+.bin-hint { margin: 0 0 6px; font-size: 12px; color: var(--muted); }
+.bin-parts { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; align-items: flex-end; }
+.parts-bin.folded .bin-parts, .parts-bin.folded .bin-hint { display: none; }
+.app.freebuild .tasknav { display: none; }
+.app.dragging-part .puzzle-tray { opacity: .18; pointer-events: none; transition: opacity .15s; }
+.drop-hint { font-weight: 600; }
 #runBtn.ready { animation: readyPulse 1.6s ease-in-out infinite; }
 @keyframes readyPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(81,133,192,0); } 50% { box-shadow: 0 0 0 5px rgba(81,133,192,.45); } }
 @media (prefers-reduced-motion: reduce) { #runBtn.ready { animation: none; outline: 3px solid rgba(245,158,11,.7); } }
@@ -221,7 +244,7 @@ kbd.step-hint { font: 11px var(--mono, monospace); color: var(--muted); border: 
 .pt-head span#puzzleLeft { color: var(--muted); }
 .pt-btns { margin-left: auto; display: flex; gap: 6px; }
 .pt-btns .btn { min-height: 30px; padding: 3px 10px; font-size: 13px; }
-.pt-cards { display: flex; flex-direction: column; gap: 5px; max-height: 210px; overflow: auto; }
+.pt-cards { display: flex; flex-direction: column; gap: 5px; max-height: 260px; overflow: auto; }
 .pgroup-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .pg-name { width: 92px; flex: none; font-size: 12px; font-weight: 700; color: var(--muted); }
 .pcard { font-family: var(--mono); font-size: 13px; background: #f6f1e1; color: #1f2326; border: 1px solid rgba(28,41,49,.28); border-left: 8px solid #7ac943; border-radius: 6px; padding: 5px 9px; cursor: grab; white-space: pre; }
@@ -397,6 +420,7 @@ details[open] > summary { margin-bottom: 8px; }
     <div class="seg" role="radiogroup" aria-label="Spielmodus">
       <button class="segbtn" id="modeGuided" role="radio" aria-checked="false" title="Kurze Tour: was du hier siehst und wie du lernst">Einführung</button>
       <button class="segbtn" id="modeFree" role="radio" aria-checked="true" title="Aufträge bauen und Programme verstehen">Aufgaben</button>
+      <button class="segbtn" id="modeBuild" role="radio" aria-checked="false" title="Leeres Brett: eigenes Programm aus der Teilekiste bauen">Freies Bauen</button>
     </div>
     <div class="tasknav" role="group" aria-label="Aufgabe wählen">
       <button class="btn icon" id="prevTaskBtn" title="Vorige Aufgabe" aria-label="Vorige Aufgabe"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -461,7 +485,7 @@ details[open] > summary { margin-bottom: 8px; }
       <div class="tip" id="tip" hidden></div>
       <div class="drop-hint" id="dropHint" hidden></div>
       <div class="cloud" id="cloud" hidden></div>
-      <button class="side-tab" id="sideTab" aria-expanded="false" aria-controls="sidePanel" title="Konsole, Lagerbuch, Bausteine"><span>Lagerbuch &amp; Hilfe</span></button>
+      <button class="side-tab" id="sideTab" aria-expanded="false" aria-controls="sidePanel" title="Lagerbuch, Verlauf, Hilfe"><span>Lagerbuch &amp; Hilfe</span></button>
       <div class="syntax-banner" id="syntaxBanner" hidden></div>
       <div class="tour-offer" id="tourOffer" hidden>Neu hier? <button class="btn primary" data-t="go">Einführung</button><button class="btn" data-t="no">Nein danke</button></div>
       <div class="goal-card" id="goalCard" hidden></div>
@@ -470,6 +494,11 @@ details[open] > summary { margin-bottom: 8px; }
       <div class="puzzle-tray" id="puzzleTray" hidden>
         <div class="pt-head"><b>Puzzle</b><span id="puzzleLeft"></span><span class="pt-btns"><button class="btn" id="puzzleReset">Neu mischen</button><button class="btn" id="puzzleSolve">Lösung zeigen</button></span></div>
         <div class="pt-cards" id="puzzleCards"></div>
+      </div>
+      <div class="puzzle-tray parts-bin" id="partsBin" hidden>
+        <div class="pt-head"><b>Teilekiste</b><span class="bin-cats" id="binCats" role="tablist" aria-label="Teile nach Art"></span><span class="pt-btns"><button class="btn" id="binClear" title="Alles vom Brett nehmen">Brett leeren</button><button class="btn" id="binFold" aria-expanded="true" title="Teilekiste ein- und ausklappen">Einklappen</button></span></div>
+        <p class="bin-hint" id="binHint">Ziehen: aufs Brett oder in den Code. Klick: ans Ende. Doppelklick am Brett: Beschriftung ändern.</p>
+        <div class="bin-parts" id="binParts"></div>
       </div>
       <div class="goal-card blind-card" id="blindCard" hidden>
         <b>Blindflug: tracen ohne Hilfe</b>
@@ -507,7 +536,7 @@ details[open] > summary { margin-bottom: 8px; }
     <aside class="pane side" id="sidePanel" aria-label="Programmzustand">
       <nav class="tabs" role="tablist" aria-label="Bereiche">
         <button role="tab" class="tab" data-tab="now" aria-selected="true">Jetzt</button>
-        <button role="tab" class="tab" data-tab="blocks" id="tabBlocks" aria-selected="false">Bausteine</button>
+        <button role="tab" class="tab" data-tab="blocks" id="tabBlocks" aria-selected="false" hidden>Bausteine</button>
         <button role="tab" class="tab" data-tab="book" aria-selected="false">Lagerbuch</button>
         <button role="tab" class="tab" data-tab="trace" aria-selected="false">Verlauf</button>
         <button role="tab" class="tab" data-tab="help" aria-selected="false">Hilfe</button>
@@ -1738,6 +1767,11 @@ class Interp {
     const rec = { a, op, b, r, sid: this.current && this.current.sid, names: this._opNames || null }; this._opNames = null;
     if (this.ops && this.ops.length < 40) this.ops.push(rec);
     if (rec.sid) (this.lastOps = this.lastOps || new Map()).set(rec.sid, rec);   // what each in-flow bench shows
+    if (rec.sid) {   // the whole chain of one evaluation (z % 2, then == 0): one workbench per operator
+      const L = (this.lastChains = this.lastChains || new Map()); let c = L.get(rec.sid);
+      if (!c || c.at !== this.current) { c = []; c.at = this.current; L.set(rec.sid, c); }
+      if (c.length < 8) c.push(rec);
+    }
     return r;
   }
   // remember the attempted operation, so a failure (TypeError, ZeroDivisionError) can be shown on the workbench
@@ -2298,7 +2332,11 @@ if (typeof module !== 'undefined') module.exports = __RT; else window.PyRuntime 
     def('getattr', function* (args) { try { return yield* this.getAttr(args[0], args[1]); } catch (e) { if (e instanceof R.PyExc && args.length > 2) return args[2]; throw e; } });
     def('setattr', function* (args) { this.setAttr(args[0], args[1], args[2]); return None; });
     def('repr', function* (args) { argN(this, 'repr', args, 1); return yield* this.reprG(args[0]); });
-    def('id', function* (args) { return BigInt(1000 + (args[0] && typeof args[0] === 'object' ? (this.key(args[0]).length * 7919) : 1)); });
+    def('id', function* (args) {
+      const v = args[0];
+      if (v && typeof v === 'object') { const m = (this._ids = this._ids || new WeakMap()); if (!m.has(v)) { this._idN = (this._idN || 0) + 1; m.set(v, 140700000 + 48 * this._idN); } return BigInt(m.get(v)); }
+      let h = 7; for (const c of typeof v + ':' + String(v)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return BigInt(94000000 + (h % 900000));
+    });
     def('hex', function* (args) { const v = toInt(this, args[0]); return (v < 0n ? '-0x' : '0x') + (v < 0n ? -v : v).toString(16); });
     def('bin', function* (args) { const v = toInt(this, args[0]); return (v < 0n ? '-0b' : '0b') + (v < 0n ? -v : v).toString(2); });
     def('oct', function* (args) { const v = toInt(this, args[0]); return (v < 0n ? '-0o' : '0o') + (v < 0n ? -v : v).toString(8); });
@@ -2576,6 +2614,33 @@ function benchOp(e) {
   if (e.type === 'UnaryOp' && e.op === 'not') return 'not';
   return null;
 }
+// every operator of an expression in the order Python evaluates it (inner first): z % 2 == 0 -> %, ==
+function benchChain(e) {
+  const out = [];
+  const walk = n => {
+    if (!n || typeof n !== 'object') return;
+    if (n.type === 'BinOp') { walk(n.left); walk(n.right); out.push({ op: n.op, label: n.op, src: [n.left, n.right] }); return; }
+    if (n.type === 'Compare') { walk(n.left); n.comparators.forEach((c, i) => { walk(c); out.push({ op: n.ops[i], label: n.ops[i], src: [i ? n.comparators[i - 1] : n.left, c] }); }); return; }
+    if (n.type === 'BoolOp') { n.values.forEach(walk); out.push({ op: n.op, label: n.op, src: [n.values[0], n.values[n.values.length - 1]] }); return; }
+    if (n.type === 'UnaryOp' && n.op === 'not') { walk(n.operand); out.push({ op: 'not', label: 'not', src: [null, n.operand] }); return; }
+  };
+  walk(e);
+  // operand labels for the slips: a plain value or name, or "the result of bench k" (counted from 1)
+  const isOp = n => n && (['BinOp', 'Compare', 'BoolOp'].includes(n.type) || (n.type === 'UnaryOp' && n.op === 'not'));
+  // map result nodes to bench numbers (the bench that produced a node is the one whose op closes it)
+  const closes = []; const walk2 = n => {
+    if (!n || typeof n !== 'object') return;
+    if (n.type === 'BinOp') { walk2(n.left); walk2(n.right); closes.push(n); return; }
+    if (n.type === 'Compare') { walk2(n.left); n.comparators.forEach((c, i) => { walk2(c); closes.push(i === n.comparators.length - 1 ? n : { partOf: n }); }); return; }
+    if (n.type === 'BoolOp') { n.values.forEach(walk2); closes.push(n); return; }
+    if (n.type === 'UnaryOp' && n.op === 'not') { walk2(n.operand); closes.push(n); return; }
+  };
+  walk2(e);
+  out.forEach(b => { b.ins = b.src.map(n => { if (!n) return ''; if (isOp(n)) { const j = closes.indexOf(n); return j >= 0 ? '#' + (j + 1) : '…'; } try { return R.exprSrc(n); } catch (er) { return '…'; } }); delete b.src; delete b.node; });
+  return out;
+}
+const chainOf = e => { const c = benchChain(e); return c.length >= 2 && c.length <= 4 ? c : null; };
+if (typeof window !== 'undefined') window.PyBenchChain = benchChain;
 const JUMP_ROADS = false;   // jumps use a pair of flags: two signs instead of 10-15 extra route tiles
 const EXITS = new Set(['break', 'continue', 'return', 'raise']);
 
@@ -2644,7 +2709,7 @@ function buildPlan(ast, src) {
     // 1:1 with Python: the keyword is a station, an operator condition is the bench directly below it
     const op = benchOp(s.test);
     s.sid = add(lane, depth, 'if', op ? (s.elif ? 'elif' : 'if') : (s.elif ? 'elif ' : 'if ') + R.exprSrc(s.test), s.line,
-      op ? { attach: { sid: s.condSid = 's' + (++n) + 'c', bench: op, label: R.exprSrc(s.test), colorOf: 'if' } } : undefined);
+      op ? { attach: { sid: s.condSid = 's' + (++n) + 'c', bench: op, benchChain: chainOf(s.test), benchSlots: benchChain(s.test), label: R.exprSrc(s.test), colorOf: 'if' } } : undefined);
     const before = lane.items.length;
     walk(s.body, lane, depth + 1, loops);
     if (lane.items.length > before) chain.ends.push(last(lane));
@@ -2692,7 +2757,7 @@ function buildPlan(ast, src) {
           if (s.type === 'For') (targetNames(s.target) || []).forEach(n => lane.seen.add(n));
           const wop = s.type === 'While' ? benchOp(s.test) : null;
           s.sid = add(lane, depth, 'loop', wop ? 'while' : head, s.line, { loopName: s.loopName, isWhile: s.type === 'While', hasElse: s.orelse.length > 0,
-            attach: wop ? { sid: s.condSid = 's' + (++n) + 'c', bench: wop, label: R.exprSrc(s.test), colorOf: 'loop' } : undefined });
+            attach: wop ? { sid: s.condSid = 's' + (++n) + 'c', bench: wop, benchChain: chainOf(s.test), benchSlots: benchChain(s.test), label: R.exprSrc(s.test), colorOf: 'loop' } : undefined });
           walk(s.body, lane, depth + 1, [...loops, s]);
           s.retSid = add(lane, depth, 'loopret', s.type === 'While' ? 'Ende der while-Schleife' : 'Ende der for-Schleife', null, { loopName: s.loopName, isWhile: s.type === 'While', headerLine: s.line });
           if (s.orelse.length) { s.elseSid = add(lane, depth, 'loopelse', `${s.loopName} ELSE`, s.elseLine || s.line, { loopName: s.loopName }); walk(s.orelse, lane, depth + 1, loops); }
@@ -2733,7 +2798,7 @@ function buildPlan(ast, src) {
         }
         // fall through
         default:
-          if (s.type === 'AugAssign') { s.sid = add(lane, depth, 'stmt', lineText(s.line), s.line, { bench: s.op + '=' }); break; }
+          if (s.type === 'AugAssign') { const ch = benchChain(s.value); const full = ch.concat([{ op: s.op, label: s.op + '=', ins: [R.exprSrc(s.target), ch.length ? '#' + ch.length : R.exprSrc(s.value)] }]); s.sid = add(lane, depth, 'stmt', lineText(s.line), s.line, { bench: s.op + '=', benchChain: full.length >= 2 && full.length <= 4 ? full : null, benchSlots: full }); break; }
           s.sid = add(lane, depth, hasCall(s, 'input') ? 'input' : hasCall(s, 'print') ? 'print' : 'stmt', lineText(s.line), s.line);
       }
     }
@@ -2772,7 +2837,7 @@ function buildPlan(ast, src) {
       it.x = x + IND * it.depth; it.y = top - ROW * r; it.row = r;
       if (it.attach) {
         const a = it.attach;
-        stations.push({ sid: a.sid, kind: 'cond', bench: a.bench, label: a.label, full: a.label, line: it.line, lane: lane.name, depth: it.depth, x: it.x + 90, y: it.y, color: KIND_COLORS[a.colorOf], headerSid: it.sid, headerX: it.x, loopName: it.loopName });
+        stations.push({ sid: a.sid, kind: 'cond', bench: a.bench, benchChain: a.benchChain, benchSlots: a.benchSlots, label: a.label, full: a.label, line: it.line, lane: lane.name, depth: it.depth, x: it.x + 90, y: it.y, color: KIND_COLORS[a.colorOf], headerSid: it.sid, headerX: it.x, loopName: it.loopName });
       }
       it.color = KIND_COLORS[it.colorOf || it.kind];   // a socket is grey until a value lands on it
       stations.push(it);
@@ -3528,6 +3593,15 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
             if (s.container === 'tuple') addPart({ part: 'tupleRail', x: cx, y: s.y, z: 16, color: CCOL.rail });
           }
         }
+        else if (s.bench && s.benchChain) {
+          // several operators (z % 2 == 0): one workbench per operator, in the order Python works them out.
+          // The result of a bench slides straight into the first slot of the next one.
+          s.benchChain.forEach((b, k) => {
+            const bx = s.x + BENCH_STEP * k;
+            addPart({ part: 'operator', x: bx, y: s.y, color: CCOL.bench, name: k === s.benchChain.length - 1 ? s.label : '', nodeId: s.sid, info: s });
+            addPart({ part: 'value', x: bx - 15, y: s.y, z: 8, color: '#f4f0de', name: b.label, labelSize: 8, info: { benchCard: s.sid, k } });
+          });
+        }
         else if (s.bench) {
           // in-flow operator bench: operand A / operator card / operand B / result; coloured like the station it replaces
           addPart({ part: 'operator', x: s.x, y: s.y, color: CCOL.bench, name: s.label, nodeId: s.sid, info: s });
@@ -3544,13 +3618,14 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
       if (blind) applyBlind();
       for (const r of plan.routes) addPart({ part: 'route', x: r.x, y: r.y, rotation: r.rot, color: CCOL.route, info: r.exit ? { exitRoad: true } : undefined });
       for (const s of plan.signs) { const g = addPart({ part: 'sign', x: s.x, y: s.y, color: s.color, name: s.label, labelSize: s.small ? 6.5 : 10 }); g.userData.flagRow = s.small ? s.y : null; }
-      const xs = plan.stations.map(s => s.kind === 'data' ? (mergedBox(s) ? boxX(s) + boxHalf(s) : sockX(s, s.dataNames.length - 1) + 30) : s.x), ys = plan.stations.map(s => s.y);   // the board also carries the compartments
+      const xs = plan.stations.map(s => s.kind === 'data' ? (mergedBox(s) ? boxX(s) + boxHalf(s) : sockX(s, s.dataNames.length - 1) + 30) : s.benchChain ? s.x + BENCH_STEP * (s.benchChain.length - 1) + 60 : s.x), ys = plan.stations.map(s => s.y);   // the board also carries the compartments
       ensurePanels(Math.min(...xs, 0) - 40, Math.max(...xs) + 40, Math.min(...ys) - 40, plan.memY + 60);
     }
 
     // compartment i of an assignment row: beside the station, after the workbench if the line calculates
     function sockX(st, i) { const v = st.x + (st.calc ? 195 : 75) + 60 * i; return 15 + Math.round((v - 15) / 30) * 30; }   // on the peg grid, like the printed socket
     // a literal list / dict / set / string bound to ONE name: no extra socket, the name is taped on the container itself
+    const BENCH_STEP = 120;   // one workbench per operator: the next bench stands right beside the last
     const LISTLIKE = ['list', 'tuple', 'stringTray'];
     const mergedBox = st => st.kind === 'data' && !!st.container && st.dataNames.length === 1;
     const boxX = st => sockX(st, 0) + (LISTLIKE.includes(st.container) ? 30 : 0);
@@ -3604,7 +3679,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
     }
     const lift = (m, x, y) => { if (m && m.userData.sprite) m.userData.sprite.position.set(x, y, 26); };
 
-    let lastSigs = new Map(), animateNext = false, lastItems = new Map(), lastConts = new Set(), lastSockCol = new Map();
+    let lastSigs = new Map(), animateNext = false, lastItems = new Map(), lastConts = new Set(), lastSockCol = new Map(), lastHeap = null;
     const FLY_MS = 900;
     // Screen-only helpers for strings and lists: a changed or added item drops into its pocket; the items of a
     // brand-new list or string that copies existing ones fly over from where they came from.
@@ -3716,6 +3791,32 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
           tempFx.push({ objs: [gm], t0: performance.now(), dur: 1100 * K, update: k => { gm.material.opacity = 1 - k; gm.scale.setScalar(1 - .4 * k); } });
         });
       }
+      // objects that vanished since the last step: nothing points to them any more
+      const heapNow = new Map();
+      dyn.forEach(m => {
+        const mm = (m.userData.name || '').match(/^([A-Z]+\d+):/); if (!mm || heapNow.has(mm[1]) || !['list', 'dictionary', 'setBin', 'instance'].includes(m.userData.part)) return;
+        const hw = ['list', 'stringTray'].includes(m.userData.part) ? 52 : 28, hh = ['list', 'stringTray'].includes(m.userData.part) ? 15 : 28;
+        const stones = dyn.filter(q => q.visible !== false && !q.userData.ghost && ['value', 'character', 'member'].includes(q.userData.part) && Math.abs(q.position.x - m.position.x) < hw && Math.abs(q.position.y - m.position.y) < hh)
+          .map(q => ({ x: q.position.x, y: q.position.y, col: '#' + q.material.color.getHexString(), text: q.userData.name || '', part: q.userData.part }));
+        heapNow.set(mm[1], { x: m.position.x, y: m.position.y, part: m.userData.part, label: m.userData.name, stones });
+      });
+      if (animateNext && !reduced && lastHeap) {
+        const gone = [...lastHeap.keys()].filter(r => !heapNow.has(r)), K = api.animScale || 1;
+        gone.forEach((ref, gi) => {
+          const o = lastHeap.get(ref), objs = [];
+          const tray = mesh(o.part, '#9aa0a6'); tray.material = tray.material.clone(); tray.material.transparent = true; tray.position.set(o.x, o.y, level(o.part)); scene.add(tray); objs.push(tray);
+          o.stones.forEach(st_ => { const q = mesh(st_.part, st_.col); q.material = q.material.clone(); q.material.transparent = true; q.position.set(st_.x, st_.y, 8); q.userData.dx = st_.x - o.x; q.userData.dy = st_.y - o.y; sticker(q, st_.text, 17, 11, 0, 0); scene.add(q); objs.push(q); });
+          const lab = textSprite(ref + ': kein Name mehr → wird gelöscht', 6.5, {}); lab.visible = true; lab.renderOrder = 16; scene.add(lab); objs.push(lab);
+          tempFx.push({ objs, t0: performance.now() + 250 * K + gi * 300, dur: 2600 * K, update: k => {
+            const up = Math.min(1, k / .25), out = Math.max(0, (k - .55) / .45);
+            const z = 6 + up * 26, x = o.x + out * 40, y = o.y + out * 25;
+            objs.forEach(q => { if (q === lab) return; q.position.set(x + (q.userData.dx || 0), y + (q.userData.dy || 0), z + (q === tray ? 0 : 3)); if (q.material) q.material.opacity = .75 * (1 - out); q.children.forEach(c => { if (c.material) { c.material.transparent = true; c.material.opacity = 1 - out; } }); });
+            lab.position.set(x, y + 22, z + 18); lab.material.opacity = 1 - out;
+          } });
+        });
+        if (gone.length && api.onGarbage) api.onGarbage(gone);
+      }
+      lastHeap = heapNow;
       // remember what lies on each shelf (to carry the old package away when it is overwritten)
       lastVals = new Map(placements.filter(p => !p.ghost).map(p => [p.key, { col: p.col, text: p.mesh.userData.name, x: p.mesh.position.x, y: p.mesh.position.y, part: p.mesh.userData.part }]));
       lastSigs = sigs; animateNext = false;
@@ -3731,7 +3832,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
       clearDyn();
       const short = v => isHeap(v) ? (v.kind === 'class' ? v.name : v.kind === 'module' ? 'module ' + v.name : v.ref) : clip(I.repr(v), 16);
       const items = [];   // every item token drawn this frame: { key, cont, mesh, sig }
-      const reg = (key, cont, mesh, v) => { items.push({ key, cont, mesh, sig: typeof v === 'string' ? 's:' + v : I.repr(v) }); return mesh; };
+      const reg = (key, cont, mesh, v) => { items.push({ key, cont, mesh, v, sig: typeof v === 'string' ? 's:' + v : I.repr(v) }); return mesh; };
       const rowOf = new Map(); plan.stations.forEach(s => rowOf.set(s.sid, s));
       const laneOf = name => plan.lanes.find(l => l.name === name);
       const placed = new Set();
@@ -3900,8 +4001,23 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
         [A, o.b && o.b.skipped ? null : B].forEach(t => { if (!t) return; t.material.color.set(CCOL.paper); t.scale.z = .3; t.userData.slip = true; });
         return { A, B, R: Rt, card, o };
       };
+      const lastChains = I.lastChains || new Map();
       plan.stations.forEach(bs => {
         if (!bs.bench) return;
+        if (bs.benchChain) {
+          // match the recorded operations to the benches in order (a skipped `and`/`or` side leaves its benches empty)
+          const recs = lastChains.get(bs.sid) || [], got = []; let k = 0;
+          const norm = op => String(op).replace(/=$/, '');
+          for (const r of recs) { while (k < bs.benchChain.length && norm(bs.benchChain[k].op) !== norm(r.op)) k++; if (k >= bs.benchChain.length) break; got[k++] = r; }
+          let lastK = -1; got.forEach((o, i) => { if (o) lastK = i; });
+          got.forEach((o, i) => {
+            if (!o) return;
+            const card = parts.find(m => m.userData.info && m.userData.info.benchCard === bs.sid && m.userData.info.k === i);
+            const d = drawBench(o, bs.x + BENCH_STEP * i, bs.y, card);
+            if (justRan.has(bs.sid) && i === lastK) { benchResult = d.R; benchPlay = d; }
+          });
+          return;
+        }
         const o = lastOps.get(bs.sid); if (!o) return;
         const card = parts.find(m => m.userData.info && m.userData.info.benchCard === bs.sid);
         const d = drawBench(o, bs.x, bs.y, card);
@@ -3916,9 +4032,18 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
         const bench = addPart({ part: 'operator', x: bx, y: by, color: CCOL.bench, name: '', labelSize: 5 }, true);
         lift(bench, bx, by + 22);
         const card = addPart({ part: 'value', x: bx - 15, y: by, z: 8, color: '#f4f0de', name: op.op, labelSize: 8 }, true);
-        const d = drawBench(op, bx, by, card);
+        // earlier operations of the same line in this step: one bench each, in order; the last one ends the row
+        const mine = ops.filter(o => o.sid === op.sid && o.op !== undefined && o !== op).slice(-3), shift = BENCH_STEP * mine.length;
+        mine.forEach((o, i) => {
+          const ex = bx + BENCH_STEP * i;
+          addPart({ part: 'operator', x: ex, y: by, color: CCOL.bench, name: '', labelSize: 5 }, true);
+          addPart({ part: 'value', x: ex - 15, y: by, z: 8, color: '#f4f0de', name: o.op, labelSize: 8 }, true);
+          drawBench(o, ex, by, null);
+        });
+        if (shift) { bench.position.x += shift; card.position.x += shift; lift(bench, bx + shift, by + 22); }
+        const d = drawBench(op, bx + shift, by, card);
         if (!benchResult) { benchResult = d.R; benchPlay = d; }
-        grow(bx - 60, bx + 60, by - 20, by + 20);
+        grow(bx - 60, bx + shift + 60, by - 20, by + 20);
       }
       // light up the shelves the operands came from: first operand cyan, second magenta (screen-only light colours),
       // the same colours ring their slots on the bench, and a line of light joins shelf and slot
@@ -3955,6 +4080,17 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
         if (a.distanceTo(b) < 30) continue;   // the pallet lies right next to its name: no line needed
         const mid = a.clone().lerp(b, .5); mid.z += Math.min(40, a.distanceTo(b) * .25);
         const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(new THREE.QuadraticBezierCurve3(a, mid, b).getPoints(24)), new THREE.LineDashedMaterial({ color: 0x1d2c6e, dashSize: 4, gapSize: 3 }));
+        ln.computeLineDistances(); ln.userData = { dyn: true, part: 'hl' }; scene.add(ln); dyn.push(ln);
+      }
+      // references INSIDE containers: a stone LIST1 in a list points to that list
+      for (const t of items) {
+        if (!t.mesh || !t.mesh.visible || !isHeap(t.v)) continue;
+        const box_ = dyn.find(q => q.visible !== false && (q.userData.name || '').startsWith(t.v.ref + ':')) || parts.find(q => (q.userData.name || '').startsWith(t.v.ref + ':')) || dyn.find(q => (q.userData.name || '').startsWith(t.v.ref + ':'));
+        if (!box_) continue;
+        const a = new THREE.Vector3(t.mesh.position.x, t.mesh.position.y + 8, 18), b = new THREE.Vector3(box_.position.x - 40, box_.position.y + 10, 16);
+        if (a.distanceTo(b) < 30) continue;
+        const mid = a.clone().lerp(b, .5); mid.z += Math.min(46, a.distanceTo(b) * .3);
+        const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(new THREE.QuadraticBezierCurve3(a, mid, b).getPoints(28)), new THREE.LineDashedMaterial({ color: 0x7c3aed, dashSize: 4, gapSize: 3 }));
         ln.computeLineDistances(); ln.userData = { dyn: true, part: 'hl' }; scene.add(ln); dyn.push(ln);
       }
       api._benchPlay = benchPlay; api._placements = placements;
@@ -4106,7 +4242,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
       const hits = ray.intersectObjects(parts.filter(q => q.userData.part !== 'panel' && q !== src), true);
       let m = hits.length ? hits[0].object : null; while (m && !m.userData.part && m.parent) m = m.parent;
       const p = groundAt(e);
-      if (!m || !m.userData.info || !m.userData.nodeId) m = p ? nearestStop(p) : null;
+      if (!m || !m.userData.info || !m.userData.nodeId) m = p ? slotAt(p) : null;
       const info = m && m.userData.info;
       cd.tgt = info && api.blockTarget ? api.blockTarget(info, p ? p.x : m.position.x) : { mode: 'end' };
       const spec = { part: src.userData.part === 'operator' ? 'operator' : src.userData.part, color: '#' + src.material.color.getHexString(), label: (src.userData.info.full || src.userData.info.label || '').slice(0, 22), block: ['if', 'loop', 'fentry', 'def', 'class', 'try'].includes(src.userData.info.kind) ? (src.userData.info.kind === 'loop' ? 'loop' : 'if') : null };
@@ -4118,6 +4254,31 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
       dropHint.hidden = false; dropHint.style.left = (e.clientX - r.left + 14) + 'px'; dropHint.style.top = (e.clientY - r.top + 14) + 'px';
       dropHint.textContent = cd.tgt.mode === 'end' ? 'verschieben: ans Ende' : cd.tgt.mode === 'into' ? 'verschieben: hinein in ' + (info.full || info.label) : 'verschieben: nach ' + (info.full || info.label);
     }
+    function slotAt(p) {
+      const cand = parts.filter(m => m.userData.nodeId && m.userData.info && !m.userData.dyn && m.visible);
+      if (!cand.length) return null;
+      let best = null, bd = Infinity;
+      for (const m of cand) {
+        const dy = m.position.y - p.y; if (dy < -16) continue;           // that row is below the pointer (pointer in the gap above a piece = before it)
+        const d = dy + Math.max(0, Math.abs(m.position.x - p.x) - 150) * 2;  // stay in the lane under the pointer
+        if (d < bd) { bd = d; best = m; }
+      }
+      if (!best) return cand.reduce((a, m) => m.position.y > a.position.y ? m : a, cand[0]);   // above everything: the top (START)
+      // on that row: the piece left of the pointer (if-station vs its workbench, header vs body column)
+      const row = cand.filter(m => Math.abs(m.position.y - best.position.y) < 6);
+      const left = row.filter(m => m.position.x <= p.x + 20).sort((a, b) => b.position.x - a.position.x);
+      return left[0] || row.sort((a, b) => a.position.x - b.position.x)[0];
+    }
+    // where the ghost shows the new part: under the target row, after a whole block for "after <header>"
+    function slotGhostAt(m, tgt) {
+      const info = m.userData.info;
+      if (!tgt || tgt.mode === 'end') { const last = parts.filter(q => q.userData.nodeId).reduce((a, q) => q.position.y < a.position.y ? q : a, m); return { x: last.position.x, y: last.position.y - 45 }; }
+      if (tgt.mode === 'start') return { x: m.position.x, y: m.position.y - 30 };
+      if (tgt.mode === 'into') return { x: (info.kind === 'cond' ? m.position.x - 90 : m.position.x) + 90, y: m.position.y - 30 };
+      const ends = parts.filter(q => q.userData.info && q.userData.info.headerLine === tgt.line);
+      if (ends.length && ['if', 'loop', 'fentry', 'def', 'class', 'try'].includes(info.kind)) { const e = ends.reduce((a, q) => q.position.y < a.position.y ? q : a, ends[0]); return { x: m.position.x, y: e.position.y - 30 }; }
+      return { x: m.position.x, y: m.position.y - 30 };
+    }
     function nearestStop(p) {
       let best = null, bd = Infinity;
       for (const m of parts) { const info = m.userData.info; if (!m.userData.nodeId || !info) continue; const dy = Math.abs(m.position.y - p.y), dx = Math.abs(m.position.x - p.x); const d = dy * 3 + dx; if (d < bd) { bd = d; best = m; } }
@@ -4126,25 +4287,20 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
     view.addEventListener('dragover', e => {
       e.preventDefault();
       if (!e.dataTransfer.types.includes('application/x-pyblock')) return;
-      const p = groundAt(e), m = p && nearestStop(p); if (!m) { dropHint.hidden = true; return; }
+      const p = groundAt(e), m = p && slotAt(p); if (!m) { dropHint.hidden = true; return; }
       const info = m.userData.info, r = view.getBoundingClientRect();
       const tgt = api.blockTarget ? api.blockTarget(info, p.x) : null;
-      if (api.dragSpec) {
-        // where will it go? after: just below the target piece; into: one column to the right; end: below the last piece
-        let gx = m.position.x, gy = m.position.y - 30;
-        if (tgt && tgt.mode === 'into') { gx = m.position.x + 90; gy = m.position.y - 30; }
-        if (!tgt || tgt.mode === 'end') { const last = parts.filter(q => q.userData.nodeId).reduce((a, q) => q.position.y < a.position.y ? q : a, m); gx = last.position.x; gy = last.position.y - 45; }
-        dragGhost(api.dragSpec, { x: gx, y: gy });
-      }
-      dropHint.textContent = !tgt || tgt.mode === 'end' ? 'ans Ende' : tgt.mode === 'into' ? 'hinein: ' + (info.full || info.label) : 'danach: ' + (info.full || info.label);
-      dropHint.hidden = false; dropHint.style.left = (e.clientX - r.left + 12) + 'px'; dropHint.style.top = (e.clientY - r.top - 28) + 'px';
+      if (api.dragSpec) dragGhost(api.dragSpec, slotGhostAt(m, tgt));   // the ghost sits exactly where the part will go
+      const nm = t => (t || '').length > 28 ? t.slice(0, 27) + '…' : t;
+      dropHint.textContent = !tgt || tgt.mode === 'end' ? '↓ ans Ende' : tgt.mode === 'start' ? '↑ ganz an den Anfang' : tgt.mode === 'into' ? '↘ hinein in: ' + nm(info.full || info.label) : '↓ nach: ' + nm(info.full || info.label);
+      dropHint.hidden = false; dropHint.style.left = (e.clientX - r.left + 14) + 'px'; dropHint.style.top = (e.clientY - r.top - 34) + 'px';
       hoverBox.visible = true; hoverBox.setFromObject(m);
     });
     view.addEventListener('dragleave', e => { if (view.contains(e.relatedTarget)) return; dropHint.hidden = true; hoverBox.visible = false; dragGhost(null); });
     view.addEventListener('drop', e => {
       dropHint.hidden = true; hoverBox.visible = false; dragGhost(null);
       const bid = e.dataTransfer.getData('application/x-pyblock');
-      if (bid !== '') { e.preventDefault(); const p = groundAt(e), m = p && nearestStop(p); api.onBlockDrop && api.onBlockDrop(bid, m ? m.userData.info : null, p ? p.x : 0); return; }
+      if (bid !== '') { e.preventDefault(); const p = groundAt(e), m = p && slotAt(p); api.onBlockDrop && api.onBlockDrop(bid, m ? m.userData.info : null, p ? p.x : 0); return; }
     });
     view.addEventListener('drop', e => { if (e.dataTransfer.types.includes('application/x-pyblock')) return; e.preventDefault(); const part = e.dataTransfer.getData('text/plain'), p = groundAt(e); if (p && geometry[part] && part !== 'board') { checkpoint(); const m = addPart({ part, x: p.x, y: p.y }); support(m); choose(m); } });
 
@@ -4160,6 +4316,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
       if (!all.length) all = parts; if (!all.length) return;
       const b = new THREE.Box3(); all.forEach(m => b.union(new THREE.Box3().setFromObject(m)));
       b.expandByScalar(45); camShift = null;
+      { const f = api.insetBottom ? api.insetBottom() : 0; if (f > 0 && f < .6) b.min.y -= (b.max.y - b.min.y) * f / (1 - f); }   // room for the tray over the board
       const c = b.getCenter(new THREE.Vector3()), size = b.getSize(new THREE.Vector3());
       const dir = camera.position.clone().sub(controls.target).normalize();
       const aspect = Math.max(.4, camera.aspect), tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -4663,9 +4820,9 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
       if (key !== ghostKey) {
         if (ghost) { scene.remove(ghost); ghost.traverse(o => { if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
         ghost = new THREE.Group(); ghostKey = key;
-        const m = mesh(spec.part, spec.color); m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = .7; ghost.add(m);
+        const m = mesh(spec.part, spec.color); m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = .85; ghost.add(m);
         const lab = textSprite(spec.label, 7, { code: true }); lab.visible = true; lab.position.set(0, 0, 26); ghost.add(lab);
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(70, 2.5, 1), new THREE.MeshBasicMaterial({ color: 0x22d3ee })); bar.position.set(0, 22, 1); ghost.add(bar);
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(84, 4, 1.5), new THREE.MeshBasicMaterial({ color: 0x06b6d4 })); bar.position.set(0, 24, 1); ghost.add(bar); const slotMark = new THREE.Mesh(new THREE.PlaneGeometry(82, 44), new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: .3, depthWrite: false })); slotMark.position.set(0, 0, -5.5); ghost.add(slotMark);   // the free slot, tinted
         if (spec.block) {
           const see = (part, color, x, y, rot) => { const q = mesh(part, color); q.material = q.material.clone(); q.material.transparent = true; q.material.opacity = .45; q.position.set(x, y, 0); if (rot !== undefined) q.rotation.z = rot * Math.PI / 180; ghost.add(q); };
           see('station', PHYS.hellgruen, 90, -60);   // body: one indentation column to the right
@@ -4781,7 +4938,96 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
     }
     function updateErrFx(t) { errFx.forEach(e => e.update && e.update(t, e)); if (fork.shakeUntil && t < fork.shakeUntil) fork.g.rotation.x = Math.sin(t / 40) * .06; else if (fork.g) fork.g.rotation.x = 0; }
 
+    // ---- part pictures, like a LEGO instruction: the real pieces of one code line, rendered small and kept
+    let thumbR = null; const thumbCache = new Map();
+    function lineProgram(t) {
+      if (/^(elif|else)\b/.test(t)) return { code: 'if x:\n    pass\n' + t + '\n    pass', line: 3 };
+      if (/^(except|finally)\b/.test(t)) return { code: 'try:\n    pass\n' + t + '\n    pass', line: 3 };
+      if (/^(break|continue)\b/.test(t)) return { code: 'while x:\n    ' + t, line: 2 };
+      if (/^(return|yield)\b/.test(t)) return { code: 'def f():\n    ' + t, line: 2 };
+      return { code: /:\s*$/.test(t) ? t + '\n    pass' : t, line: 1 };
+    }
+    const litColor = v => /^-?\d+$/.test(v) ? VCOL.int : /^-?\d*\.\d+$/.test(v) ? VCOL.float : /^(["']).*\1$/.test(v) ? VCOL.str : /^(True|False)$/.test(v) ? VCOL.bool : v === 'None' ? VCOL.NoneType : null;
+    const litText = v => { const q = v.match(/^(["'])(.*)\1$/); const x = q ? q[2] : v; return x.length > 6 ? x.slice(0, 5) + '…' : x; };
+    function splitTop(inner) {   // "3, 8, [1, 2], 'a,b'" -> top-level items
+      const out = []; let d = 0, q = null, cur = '';
+      for (const ch of inner) { if (q) { cur += ch; if (ch === q) q = null; continue; } if (ch === '"' || ch === "'") { q = ch; cur += ch; continue; } if ('([{'.includes(ch)) d++; if (')]}'.includes(ch)) d--; if (ch === ',' && !d) { out.push(cur.trim()); cur = ''; continue; } cur += ch; }
+      if (cur.trim()) out.push(cur.trim()); return out;
+    }
+    function pieceGroup(text) {
+      const t = text.trim(), G = new THREE.Group();
+      const put = (part, color, x, y, z) => { const m = mesh(part, color); m.position.set(x, y, z ?? level(part)); if (part === 'station') { const c = mesh('card', '#f4f0de'); c.position.set(0, 0, 3); m.add(c); } G.add(m); return m; };
+      const stone = (x, y, txt, col, slip) => { const v = put('value', col || CCOL.paper, x, y, 8); if (slip) v.scale.z = .3; sticker(v, txt, 17, 11, 0, 0); return v; };
+      const benches = (slots, bx0, y) => (slots || []).forEach((b, k) => {
+        const bx = bx0 + BENCH_STEP * k; put('operator', CCOL.bench, bx, y);
+        const card = put('value', '#f4f0de', bx - 15, y, 8); sticker(card, b.label, 17, 11, 0, 0);
+        const lab = v => !v ? '' : v[0] === '#' ? (+v.slice(1) === k ? '←' : 'Bank ' + v.slice(1)) : v.length > 7 ? v.slice(0, 6) + '…' : v;
+        const ins = b.ins || [];
+        if (ins[0]) stone(bx - 45, y, lab(ins[0]), null, true);
+        if (ins[1]) stone(bx + 15, y, lab(ins[1]), null, true);
+      });
+      let plan = null, line = 1;
+      try { const lp = lineProgram(t); line = lp.line; plan = buildPlan(parsePython(lp.code), lp.code); } catch (e) { plan = null; }
+      const sts = plan ? plan.stations.filter(x => x.line === line && !BLOCK_END[x.kind] && !['merge', 'start', 'end'].includes(x.kind)) : [];
+      if (!sts.length) { const m = put('station', PHYS.hellgruen, 0, 0); sticker(m, t.length > 16 ? t.slice(0, 15) + '…' : t, 40, 14, 3, 0); return G; }
+      const x0 = Math.min(...sts.map(x => x.x)), y0 = sts[0].y;
+      for (const s0 of sts) {
+        const s = Object.assign({}, s0, { x: s0.x - x0, y: s0.y - y0 });
+        if (s.kind === 'data') {
+          const stn = put('station', s.color, s.x, s.y); sticker(stn, s.viaInput ? 'input()' : s.dataNames.join(', ') + ' =', 40, 14, 3, 0);
+          const rhs = (t.match(/^[^=]*?=(?!=)\s*(.*)$/) || [, ''])[1].trim();
+          const colors = { list: CCOL.list, tuple: CCOL.tuple, dictionary: CCOL.dict, setBin: CCOL.set, stringTray: CCOL.string, instance: CCOL.object };
+          if (mergedBox(s)) {
+            const cx = boxX(s), part = s.container === 'tuple' ? 'list' : s.container;
+            const c = put(part, colors[s.container], cx, s.y); nameTape(c, s.dataNames[0], s.container);
+            if (s.container === 'list' || s.container === 'tuple') splitTop(rhs.slice(1, -1)).slice(0, 4).forEach((it, k) => stone(cx - 36 + 24 * k, s.y, litText(it), litColor(it) || VCOL.int));
+            continue;
+          }
+          const chain = s.calc && window.PyBenchChain ? (() => { try { const a = parsePython(rhs); return window.PyBenchChain(a[0] && a[0].value); } catch (e) { return []; } })() : [];
+          if (chain.length) benches(chain, s.x + 90, s.y);
+          s.dataNames.forEach((n, i) => {
+            const sx = chain.length ? s.x + 90 + BENCH_STEP * (chain.length - 1) + 105 + 60 * i : sockX(s, i);
+            const m = put('variable', CCOL.socket, sx, s.y); sticker(m, n, 30, 9, 0, -19, true);
+            if (s.dataNames.length === 1 && !chain.length && !s.viaInput && litColor(rhs)) stone(sx, s.y, litText(rhs), litColor(rhs));
+          });
+        } else if (s.bench) {
+          benches(s.benchSlots && s.benchSlots.length ? s.benchSlots : [{ label: s.bench, ins: [] }], s.x, s.y);
+        } else {
+          const stn = put('station', s.color, s.x, s.y); sticker(stn, stickerText(s), 40, 14, 3, 0);
+          const fm = s.kind === 'loop' && t.match(/^for\s+(.+?)\s+in\s+(.+):\s*$/);
+          if (fm) { const m = put('variable', CCOL.socket, s.x + 75, s.y); sticker(m, fm[1].length > 8 ? fm[1].slice(0, 7) + '…' : fm[1], 30, 9, 0, -19, true); sticker(stn, 'in ' + (fm[2].length > 12 ? fm[2].slice(0, 11) + '…' : fm[2]), 44, 9, 0, -21, true); }
+        }
+      }
+      return G;
+    }
+    function pieceImage(text, ppu = 2.3) {
+      const key = text + '|' + ppu; if (thumbCache.has(key)) return thumbCache.get(key);
+      let out = null;
+      try {
+        const G = pieceGroup(text), sc = new THREE.Scene();
+        sc.add(new THREE.HemisphereLight(0xfff4e2, 0x3a444a, 0.85));
+        const sun_ = new THREE.DirectionalLight(0xfff8ee, 0.6); sun_.position.set(-250, -180, 600); sc.add(sun_);
+        const fill_ = new THREE.DirectionalLight(0xdfe8ff, 0.2); fill_.position.set(400, 300, 300); sc.add(fill_);
+        sc.add(G); G.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(G), ctr = box.getCenter(new THREE.Vector3());
+        const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 4000); cam.up.set(0, 0, 1);
+        cam.position.copy(ctr).addScaledVector(new THREE.Vector3(0, -0.95, 1.0).normalize(), 1200); cam.lookAt(ctr); cam.updateMatrixWorld();
+        let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+        for (const cx of [box.min.x, box.max.x]) for (const cy of [box.min.y, box.max.y]) for (const cz of [box.min.z, box.max.z]) {
+          const p = new THREE.Vector3(cx, cy, cz).applyMatrix4(cam.matrixWorldInverse); a0 = Math.min(a0, p.x); a1 = Math.max(a1, p.x); b0 = Math.min(b0, p.y); b1 = Math.max(b1, p.y);
+        }
+        const pad = 3; cam.left = a0 - pad; cam.right = a1 + pad; cam.top = b1 + pad; cam.bottom = b0 - pad; cam.updateProjectionMatrix();
+        const W = Math.round((a1 - a0 + 2 * pad) * ppu), H = Math.round((b1 - b0 + 2 * pad) * ppu);
+        if (!thumbR) { thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); thumbR.setClearColor(0x000000, 0); thumbR.setPixelRatio(2); }
+        thumbR.setSize(W, H, false); thumbR.render(sc, cam);
+        out = { url: thumbR.domElement.toDataURL('image/png'), w: W, h: H };
+        G.traverse(o => { if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } if (o.userData && o.userData.sticker && o.geometry) o.geometry.dispose(); });
+      } catch (e) { out = null; }
+      thumbCache.set(key, out); return out;
+    }
+
     const api = {
+    pieceImage,
       build, renderMemory, placePawn, setCallers, fit, view: view_, ensurePanels, support, addPart, removePart, parts, dyn, geometry, defaultColors,
       get selected() { return selected; }, choose, setLabel, descendants, data, checkpoint, snapshot, restore, updateSprite,
       undo() { if (undoStack.length) { redoStack.push(snapshot()); restore(undoStack.pop()); } },
@@ -5023,10 +5269,10 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
   function lookVar(r, name) { const I = r.I, f = I.callStack.length ? I.callStack[I.callStack.length - 1].scope.vars : null; return f && f.has(name) ? f.get(name) : I.globals.vars.get(name); }
   function evalQuiet(r, node) {
     // evaluate a small expression (a range or slice argument) in the current scope, without side effects worth noting
-    const I = r.I, keep = { ops: I.ops && I.ops.slice(), last: I.lastOps && new Map(I.lastOps), names: I._opNames, att: I._attempt, out: I.out };
+    const I = r.I, keep = { ops: I.ops && I.ops.slice(), last: I.lastOps && new Map(I.lastOps), chains: I.lastChains && new Map(I.lastChains), names: I._opNames, att: I._attempt, out: I.out };
     try { const sc = I.callStack.length ? I.callStack[I.callStack.length - 1].scope : I.globals; const g = I.eval(node, sc); let x; do { x = g.next(); } while (!x.done); return x.value; }
     catch (e) { return NaN; }
-    finally { I.ops = keep.ops; I.lastOps = keep.last; I._opNames = keep.names; I._attempt = keep.att; I.out = keep.out; }
+    finally { I.ops = keep.ops; I.lastOps = keep.last; I.lastChains = keep.chains; I._opNames = keep.names; I._attempt = keep.att; I.out = keep.out; }
   }
   // ---- Lagerbuch: the tracing table. Each step: line, code, and which shelves changed to what
   function bookSnapshot(r) {
@@ -5808,6 +6054,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
       let after;
       if (tgt.mode === 'into') { after = tgt.line; indent = lineIndent(tgt.line) + 4; }
       else if (tgt.mode === 'after') { after = blockEnd(tgt.line); indent = lineIndent(tgt.line); }
+      else if (tgt.mode === 'start') { after = 0; indent = 0; }
       else { after = lines.length; while (after > 0 && !lines[after - 1].trim()) after--; indent = 0; }
       if (after === 0) { start = end = 0; suffix = '\n'; first = 1; }
       else { start = end = posOf(after) + lines[after - 1].length; prefix = '\n'; first = after + 1; }
@@ -5816,6 +6063,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
     ta.focus(); ta.setSelectionRange(start, end); insertText(text);
     refreshEditor(); clearTimeout(compileTimer); compile(ta.value, { fit: false });
     scrollToLine(first); setBand('#hoverBand', first); setTimeout(() => setBand('#hoverBand', null), 1500);
+    if (board && (puzzle.on || (typeof free !== 'undefined' && free.on))) setTimeout(() => board.fit(), 80);
     toast('Baustein eingefügt: ' + code.split('\n')[0].trim(), 'good');
   }
   // ---- board → code: moving a piece moves its line (a header moves its whole block); Entf removes it
@@ -5866,6 +6114,18 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
     e.preventDefault(); setCode(cut.rest); ta.blur(); clearTimeout(compileTimer); compile(ta.value, { fit: false });
     toast('Entfernt: ' + cut.code.split('\n')[0].trim(), '');
   });
+  // ---- part tiles: the picture of the real piece with its label, like a part in a LEGO instruction
+  function partTile(text, label, extraClass) {
+    const b = document.createElement('div'); b.className = 'ppart' + (extraClass ? ' ' + extraClass : ''); b.draggable = true; b.tabIndex = 0;
+    // while dragging, the tray turns see-through and lets the drag pass to the board below it
+    b.addEventListener('dragstart', () => setTimeout(() => $('#app').classList.add('dragging-part'), 0));
+    b.addEventListener('dragend', () => { $('#app').classList.remove('dragging-part'); if (board && (puzzle.on || (typeof free !== 'undefined' && free.on))) setTimeout(() => board.fit(), 60); });
+    const im = board && board.pieceImage ? board.pieceImage(text.split('\n')[0]) : null;
+    if (im) { const img = new Image(); img.src = im.url; img.alt = ''; img.draggable = false; img.style.width = Math.min(Math.round(im.w * 0.8), 280) + 'px'; b.appendChild(img); b._img = img; }
+    else { const sw = document.createElement('span'); sw.className = 'pp-swatch'; sw.style.background = blockPiece({ code: text }).color; b.appendChild(sw); }
+    const lab = document.createElement('code'); lab.className = 'pp-label'; lab.textContent = label; b.appendChild(lab);
+    return b;
+  }
   // ---- Puzzle (Parsons problem): the task's lines are shuffled cards. Drag them onto the board or into the code;
   // where a card lands decides its place and indentation. At the end the shift report checks the result.
   const puzzle = { on: false, cards: [], original: '', goal: null };
@@ -6056,13 +6316,13 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
     const rows = {}; CARD_GROUPS.forEach(g => { if (puzzle.cards.some(c => !c.used && cardGroup(c.text) === g)) { const r = document.createElement('div'); r.className = 'pgroup-row'; r.innerHTML = `<span class="pg-name">${g}</span>`; el.appendChild(r); rows[g] = r; } });
     puzzle.cards.forEach((c, i) => {
       if (c.used) return;
-      const b = document.createElement('div'); b.className = 'pcard'; b.draggable = true; b.tabIndex = 0;
-      b.style.borderLeftColor = blockPiece({ code: c.text }).color; b.textContent = c.text; if (c.gap) b.classList.add('gap');
-      b.title = 'Aufs Brett oder in den Code ziehen. Klick: ans Ende.';
+      const b = partTile(c.text, c.text, c.gap ? 'gap' : '');
+      b.title = c.text + '\nAufs Brett oder in den Code ziehen. Klick: ans Ende.';
       rows[cardGroup(c.text)].appendChild(b); b._placed = true;
-      b.addEventListener('dragstart', e => { cardPreview(null); e.dataTransfer.setData('application/x-pyblock', 'p:' + i); e.dataTransfer.setData('text/plain', c.text); e.dataTransfer.effectAllowed = 'copy'; if (board) board.dragSpec = blockPiece({ code: c.text }); });
+      b.addEventListener('dragstart', e => { cardPreview(null); e.dataTransfer.setData('application/x-pyblock', 'p:' + i); e.dataTransfer.setData('text/plain', c.text); e.dataTransfer.effectAllowed = 'copy'; if (board) board.dragSpec = blockPiece({ code: c.text }); if (b._img) e.dataTransfer.setDragImage(b._img, b._img.width / 2, b._img.height / 2); });
       b.addEventListener('dragend', () => { if (board) { board.dragSpec = null; board.dragGhost(null); } });
       b.addEventListener('click', () => { cardPreview(null); dropCode('p:' + i, { mode: 'end' }); });
+      b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dropCode('p:' + i, { mode: 'end' }); } });
       b.addEventListener('mouseenter', () => cardPreview(c, b)); b.addEventListener('mouseleave', () => cardPreview(null));
 
       if (!b._placed) el.appendChild(b);
@@ -6076,6 +6336,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
     const HEAD = new Set(['if', 'loop', 'fentry', 'def', 'class', 'try']);
     const INTO = new Set(['else', 'except', 'finally', 'loopelse']);
     if (info.kind === 'end') return { mode: 'end' };
+    if (info.kind === 'start') return { mode: 'start' };
     if (info.kind === 'cond') return { mode: 'into', line: info.line };
     if (info.headerLine) return { mode: 'after', line: info.headerLine };      // a block end: after the whole block
     if (INTO.has(info.kind)) return { mode: 'into', line: info.line };
@@ -6108,7 +6369,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
       switch (it.kind) {
         case 'data': if (it.container && it.dataNames && it.dataNames.length === 1) { parts.push(`Stell ${CONTAINER_WORDS[it.container]} direkt neben die Station ${C(lab)} und kleb den Namen ${C(it.dataNames[0])} als Etikett daran. Der Name steht für diesen Behälter, ein eigener Sockel ist nicht nötig. Zeigt später ein zweiter Name auf denselben Behälter (z.&nbsp;B. ${C('kopie = ' + it.dataNames[0])}), bekommt er einen Sockel mit Pfeil.`); break; }
           parts.push(`Stell einen <b>Variablen-Sockel</b> für ${C(lab)} hin. Ein neuer Name bekommt sein Regalfach dort, wo er zum ersten Mal vorkommt. Der Sockel ist grau; welchen Typ der Wert hat, zeigt die Farbe des Steins, der darauf landet.` + (it.container ? ` Daneben kommt ${CONTAINER_WORDS[it.container]}.` : '')); break;
-        case 'cond': parts.push(`Direkt dahinter, wie im Code, kommt die weiße <b>Werkbank</b> mit der Karte ${C(it.bench)}: hier wird ${C(lab)} geprüft.`); break;
+        case 'cond': parts.push(it.benchChain ? `Direkt dahinter, wie im Code, kommen ${it.benchChain.length} weiße <b>Werkbänke</b> nebeneinander, eine pro Rechenzeichen: ${it.benchChain.map(b => C(b.label)).join(' dann ')}. Python rechnet von innen nach außen: das Ergebnis der ersten Bank wandert in die nächste.` : `Direkt dahinter, wie im Code, kommt die weiße <b>Werkbank</b> mit der Karte ${C(it.bench)}: hier wird ${C(lab)} geprüft.`); break;
         case 'stmt': parts.push(it.bench ? `Stell die <b>Werkbank</b> für ${C(lab)} mit der Karte ${C(it.bench)} hin.` : `Stell eine hellgrüne <b>Station</b> mit der Karte ${C(lab)} hin.`); break;
         case 'print': parts.push(`Stell eine hellgrüne <b>Station</b> für die Ausgabe hin: ${C(lab)}.`); break;
         case 'input': parts.push(`Stell eine hellgrüne <b>Station</b> für die Eingabe hin: ${C(lab)}.`); break;
@@ -6157,7 +6418,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
     mode.step = Math.max(0, Math.min(mode.steps.length - 1, i));
     const s = mode.steps[mode.step];
     board.setBuildLimit(s.y, s.y); board.focusRow(s.y); board.setGuideAnchor(s.y);
-    $('#nowSec').hidden = true; $('#console').closest('.sec').hidden = true;
+    $('#nowSec').hidden = true; ($('#console').closest('.sec') || {}).hidden = true;
     $('#app').classList.add('building'); lockControls();
     $('#guideCount').textContent = `Teil ${mode.step + 1} von ${mode.steps.length}`;
     if (!s.quiz) s.quiz = makeQuiz(s, mode.step);
@@ -6173,7 +6434,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
   function finishBuild() {
     if (mode.step < 0) return;
     mode.step = -1; if (board) board.setBuildLimit(null);
-    $('#nowSec').hidden = false; $('#console').closest('.sec').hidden = false;
+    $('#nowSec').hidden = false; ($('#console').closest('.sec') || {}).hidden = false;
     $('#app').classList.remove('building');
     $('#futureBand').hidden = true; setBand('#hoverBand', null);
     $('#guideSec').hidden = true; if (board) board.setGuideAnchor(null);
@@ -6197,16 +6458,16 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
     if (guided) { gs.classList.add('overlay'); document.querySelector('.pane.board').appendChild(gs); }
     else { gs.classList.remove('overlay'); document.querySelector('.tabpanel[data-panel="now"]').prepend(gs); }
     if (board && st.plan) { board.codeStyle = true; board.codeLabelAtForklift = guided; board.build(st.plan); }
-    $('#tabBlocks').hidden = guided; if (guided) showTab('now');
+    $('#tabBlocks').hidden = true; if (guided) showTab('now');
     if (board) { board.keepCodeLabels = guided; setTimeout(() => board.fit(guided ? 'flow' : undefined), 350); }
-    $('#modeGuided').setAttribute('aria-checked', guided); $('#modeFree').setAttribute('aria-checked', !guided);
+    $('#modeGuided').setAttribute('aria-checked', guided); $('#modeFree').setAttribute('aria-checked', !guided && !(typeof free !== 'undefined' && free.on)); if ($('#modeBuild')) $('#modeBuild').setAttribute('aria-checked', !guided && typeof free !== 'undefined' && free.on);
     $('#guideSec').hidden = !guided;
     $('#toolsDetails').closest('.sec').hidden = guided;
     ta.readOnly = guided;
     $('#codeSub').textContent = guided ? 'Aus diesem Code wird das Brett gebaut' : 'Das Brett baut sich beim Tippen mit';
     setHints(guided);
     if (guided && st.plan) { mode.steps = makeSteps(st.plan); stop(); newRunner(); renderAll(); showStep(0); }
-    else { mode.step = -1; $('#app').classList.remove('building'); if (board) board.setBuildLimit(null); $('#nowSec').hidden = false; $('#console').closest('.sec').hidden = false; $('#futureBand').hidden = true; renderAll(); }
+    else { mode.step = -1; $('#app').classList.remove('building'); if (board) board.setBuildLimit(null); $('#nowSec').hidden = false; ($('#console').closest('.sec') || {}).hidden = false; $('#futureBand').hidden = true; renderAll(); }
   }
   function setHints(on) { mode.hints = on; $('#hintBtn').setAttribute('aria-pressed', on); if (board) board.setCloud(on ? cloudText() : null); }
   // ---- Einführung: a short tour through the screen, one part at a time
@@ -6217,7 +6478,8 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
     ['#view', 'Brett', 'Teile verschieben, Doppelklick ändert die Zeile.'],
     ['#runBtn', 'Start', 'Ein Schritt pro Klick oder Leertaste.'],
     ['#editor', 'Code', 'Code und Brett hängen zusammen.'],
-    ['#sideTab', 'Lagerbuch & Hilfe', 'Änderungen pro Schritt, Bausteine und Hilfe.'],
+    ['#sideTab', 'Lagerbuch & Hilfe', 'Änderungen pro Schritt und Hilfe.'],
+    ['#modeBuild', 'Freies Bauen', 'Leeres Brett und eine Teilekiste: eigenes Programm aus echten Teilen bauen.'],
     ['#example', 'Aufgaben', 'Nach Terminen sortiert: Bauen und Verstehen.'],
   ];
   let tourAt = -1;
@@ -6247,7 +6509,53 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
   $('#tourOffer').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('#tourOffer').hidden = true; if (b.dataset.t === 'go') startTour(); });
   ['#runBtn', '#example', '#modeGuided'].forEach(id => $(id).addEventListener('click', () => { $('#tourOffer').hidden = true; }, { once: true }));
   $('#modeGuided').onclick = () => startTour();
-  $('#modeFree').onclick = () => setMode(false);
+  // ---- Freies Bauen: an empty board and the parts bin
+  var free = { on: false, back: 'b1_lager', cat: 0 };
+  const BIN_CATS = BLOCKS.map((b, i) => b.cat ? i : -1).filter(i => i >= 0);
+  function setSegs(which) { [['modeGuided', 'guided'], ['modeFree', 'tasks'], ['modeBuild', 'build']].forEach(([id, w]) => $('#' + id).setAttribute('aria-checked', which === w)); }
+  function renderBinCats() {
+    const el = $('#binCats'); el.innerHTML = '';
+    BIN_CATS.forEach((bi, k) => {
+      const t = document.createElement('button'); t.type = 'button'; t.className = 'bin-cat'; t.setAttribute('role', 'tab'); t.setAttribute('aria-selected', k === free.cat);
+      t.textContent = BLOCKS[bi].cat.replace(' (Werkbank)', '').replace('Dictionaries und Sets', 'Dicts & Sets').replace('Klassen und Objekte', 'Klassen').replace('Ein- und Ausgabe', 'Ein/Ausgabe');
+      t.onclick = () => { free.cat = k; renderBinCats(); renderBin(); }; el.appendChild(t);
+    });
+  }
+  function renderBin() {
+    const el = $('#binParts'); el.innerHTML = '';
+    const from = BIN_CATS[free.cat], to = BIN_CATS[free.cat + 1] ?? BLOCKS.length;
+    for (let i = from; i < to; i++) {
+      const bl = BLOCKS[i], first = bl.code.split('\n').find(l => !/^\s*(import|#)/.test(l) || bl.code.split('\n').length === 1) || bl.code.split('\n')[0];
+      const b = partTile(first.trim(), bl.label);
+      b.title = bl.code + '\n\nAufs Brett oder in den Code ziehen. Klick: ans Ende.';
+      b.addEventListener('dragstart', e => { e.dataTransfer.setData('application/x-pyblock', String(i)); e.dataTransfer.setData('text/plain', bl.code); e.dataTransfer.effectAllowed = 'copy'; if (board) board.dragSpec = blockPiece(bl); if (b._img) e.dataTransfer.setDragImage(b._img, b._img.width / 2, b._img.height / 2); });
+      b.addEventListener('dragend', () => { if (board) { board.dragSpec = null; board.dragGhost(null); } });
+      const add = () => { const caretLine = ta.value.slice(0, ta.selectionStart).split('\n').length; insertBlock(bl.code, ta.dataset.touched && document.activeElement === ta ? caretTarget(caretLine) : { mode: 'end' }); };
+      b.addEventListener('click', add);
+      b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); add(); } });
+      el.appendChild(b);
+    }
+  }
+  function enterFreeBuild() {
+    if (puzzle.on) stopPuzzle(false);
+    if (exSel.value && exSel.value !== 'blank') free.back = exSel.value;
+    if (mode.guided) setMode(false);
+    free.on = true; $('#app').classList.add('freebuild'); setSegs('build');
+    exSel.value = 'blank'; learn.goal = null; learn.goalAnswer = null; showTask(EXAMPLES.find(e => e.id === 'blank'));
+    setCode(''); clearTimeout(compileTimer); compile('', { fit: true });
+    renderBinCats(); renderBin(); $('#partsBin').hidden = false; $('#partsBin').classList.remove('folded'); $('#binFold').textContent = 'Einklappen'; $('#binFold').setAttribute('aria-expanded', 'true');
+    $('#codeSub').textContent = 'Leeres Brett: zieh Teile aus der Kiste unten';
+    if (board) setTimeout(() => { board.view('top'); $('#topBtn').setAttribute('aria-pressed', 'true'); board.fit(); }, 300);
+  }
+  function leaveFreeBuild() {
+    if (!free.on) return;
+    free.on = false; $('#app').classList.remove('freebuild'); $('#partsBin').hidden = true;
+    $('#codeSub').textContent = 'Das Brett baut sich beim Tippen mit';
+  }
+  $('#modeBuild').onclick = () => { if (!free.on) enterFreeBuild(); };
+  $('#modeFree').onclick = () => { const was = free.on; leaveFreeBuild(); setSegs('tasks'); setMode(false); if (was) loadExample(free.back || 'b1_lager'); };
+  $('#binFold').onclick = () => { const f = $('#partsBin').classList.toggle('folded'); $('#binFold').textContent = f ? 'Ausklappen' : 'Einklappen'; $('#binFold').setAttribute('aria-expanded', String(!f)); };
+  $('#binClear').onclick = () => { if (ta.value.trim() && !confirm('Alles vom Brett nehmen?')) return; setCode(''); clearTimeout(compileTimer); compile('', { fit: true }); };
   $('#hintBtn').onclick = () => setHints(!mode.hints);
   $('#cloud').addEventListener('click', e => { if (e.target.closest('.cloud-step')) step(); if (e.target.closest('.cloud-skip')) skipStep(); });
   $('#guideNext').onclick = () => showStep(mode.step + 1);
@@ -6351,12 +6659,14 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
     if (!x || x.id === 'blank') { box.hidden = true; return; }
     const sl = SLIDES[(x.group || '').split(':')[0]];
     $('#taskKind').textContent = x.title;
-    const q = x.goal && x.goal.q ? `<span class="task-q">${esc(x.goal.q)}</span>` : isWriteTask(x) ? '<span class="task-q">Den Code selbst schreiben. Hilfe: Bausteine (rechts) oder „Als Puzzle bauen“.</span>' : '';
+    const q = x.goal && x.goal.q ? `<span class="task-q">${esc(x.goal.q)}</span>` : isWriteTask(x) ? '<span class="task-q">Den Code selbst schreiben. Hilfe: „Als Puzzle bauen“ oder die Teilekiste unter „Freies Bauen“.</span>' : '';
     $('#taskText').innerHTML = (x.kind === 'build' ? x.brief : esc(x.note || '')) + q;
     $('#taskKind').title = sl ? 'Theorie: ' + sl : '';
     $('#taskCheck').hidden = x.kind !== 'build'; box.hidden = false;
   }
   function loadExample(id) {
+    if (id === 'blank') { enterFreeBuild(); return; }
+    if (free && free.on) { leaveFreeBuild(); setSegs('tasks'); }
     if (puzzle.on) stopPuzzle(false); const x = EXAMPLES.find(e => e.id === id); exSel.value = id; lessonNote = '';
     learn.goal = x.goal || null; learn.goalAnswer = null; learn.build = { first: 0, total: 0 };
     showTask(x);
@@ -6365,7 +6675,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
     ta.value = x.code; refreshEditor(); compile(x.code); }
   // check the current code against the order (Prüfen button; also after a finished run)
   function runChecks() { const x = EXAMPLES.find(e => e.id === exSel.value); if (!x || x.kind !== 'build') return null; const ok = showChecks(checkTask(x, ta.value)); if (ok) toast('Auftrag erfüllt', 'good'); return ok; }
-  exSel.addEventListener('change', () => loadExample(exSel.value));
+  exSel.addEventListener('change', () => { if (exSel.value === 'blank') { enterFreeBuild(); return; } leaveFreeBuild(); setSegs('tasks'); loadExample(exSel.value); });
   $('#runBtn').onclick = () => {
     if (st.autoplay || st.running) return run();
     const r = st.runner; if (r && (r.state === 'done' || r.state === 'error')) { reset(); return; }
@@ -6488,7 +6798,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
   dragSplit('#splitCode', 'code'); dragSplit('#splitSide', 'side');
   function setSide(open, remember = true) {
     $('#app').classList.toggle('side-closed', !open);
-    $('#sideTab').setAttribute('aria-expanded', open); $('#sideTab').title = open ? 'Seitenleiste einklappen' : 'Konsole, Lagerbuch, Bausteine';
+    $('#sideTab').setAttribute('aria-expanded', open); $('#sideTab').title = open ? 'Seitenleiste einklappen' : 'Lagerbuch, Verlauf, Hilfe';
     if (remember) try { localStorage.setItem('pyboard-side', open ? 'open' : 'closed'); } catch (e) {}
     setTimeout(() => { applyWidths(); board && board.fit && null; }, 30);
   }
@@ -6500,6 +6810,8 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
     measureChar(); buildPalette();
     try {
       board = createBoard(); $('#loading').remove(); setupTools();
+      board.insetBottom = () => { const v = $('#view').getBoundingClientRect(); const t = ['#puzzleTray', '#partsBin'].map(q => $(q)).find(el => el && !el.hidden); if (!t || !v.height) return 0; return Math.max(0, v.bottom - t.getBoundingClientRect().top) / v.height; };
+      board.onGarbage = refs => toast(refs.join(', ') + (refs.length > 1 ? ' haben' : ' hat') + ' keinen Namen mehr: Python löscht ' + (refs.length > 1 ? 'sie.' : 'das Objekt.'));
       board.blockTarget = boardTarget; board.exprFor = exprForSid; board.codeStyle = true; board.onMoveLine = moveLines; board.loopVarOf = sid => { const s_ = st.plan && st.plan.stations.find(x => x.sid === sid), n = s_ && s_.line && findFor(s_.line); return n && n.target && n.target.type === 'Name' ? n.target.id : null; }; board.onEditLine = editLine; board.isRunning = () => st.running; board.animScale = animScale();
       board.onBlockDrop = (id, info, x) => dropCode(id, boardTarget(info, x));
       board.onHoverPart = info => {
