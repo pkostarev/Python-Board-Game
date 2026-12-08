@@ -560,6 +560,7 @@ details[open] > summary { margin-bottom: 8px; }
             <button class="btn" id="memBtn">Werte heranzoomen</button>
             <button class="btn" id="labelsBtn" aria-pressed="true">Beschriftung</button>
             <button class="btn" id="followBtn" aria-pressed="true">Kamera fährt mit</button>
+            <button class="btn" id="spotBtn" aria-pressed="true" title="Beim Ausführen tritt alles, was der Schritt nicht braucht, in den Hintergrund">Rest abblenden</button>
             <button class="btn" id="forkBtn" aria-pressed="true">Gabelstapler statt Figur</button>
             <button class="btn" id="ropeBtn" aria-pressed="true">Seil von Code zum Brett</button>
             <button class="btn" id="saveLayout">Programm speichern</button>
@@ -3544,13 +3545,27 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
       const r = [...parts, ...dyn.filter(m => m.userData.part === 'operator')].filter(m => m.userData.part !== 'panel' && m.userData.part !== 'route' && m.visible && Math.abs(m.position.y - y) < 20);   // include the side workbench
       const xs = r.map(m => m.position.x).concat(errFx.filter(e => Math.abs(e.obj.position.y - y) < 30).map(e => e.obj.position.x));
       // the whole row must fit: station, its workbench and the display above it
-      const span = xs.length ? Math.max(...xs) - Math.min(...xs) : 0;
-      if (opts.action && !opts.dist) opts = Object.assign({}, opts, { dist: Math.max(420, span * 2.8 + 220), shift: span > 60 ? 70 : 0 });
-      const cx = xs.length ? (Math.min(...xs) + Math.max(...xs)) / 2 + 40 + (opts.shift || 0) : controls.target.x;
-      const to = new THREE.Vector3(cx, y - 15, 0);
+      let cx = xs.length ? (Math.min(...xs) + Math.max(...xs)) / 2 + 40 : controls.target.x, cy = y - 15;
+      if (opts.action && !opts.dist && xs.length) {
+        // the box that must be readable: this row, plus the shelves it reads from when they are near
+        let x0 = Math.min(...xs) - 45, x1 = Math.max(...xs) + 75, y0 = y - 32, y1 = y + 30;
+        for (const ry of opts.rows || []) {
+          if (Math.abs(ry - y) > 190) continue;
+          const rx = [...parts, ...dyn].filter(m => m.visible && m.userData.part !== 'panel' && m.userData.part !== 'route' && Math.abs(m.position.y - ry) < 20).map(m => m.position.x);
+          if (rx.length) { x0 = Math.min(x0, Math.min(...rx) - 45); x1 = Math.max(x1, Math.max(...rx) + 45); }
+          y0 = Math.min(y0, ry - 28); y1 = Math.max(y1, ry + 28);
+        }
+        const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), aspect = Math.max(.6, camera.aspect);
+        const w = x1 - x0, h = (y1 - y0) * .85 + 95;   // + room for the boards and the worker above the benches
+        const dist = Math.min(950, Math.max(240, Math.max(w / (2 * tanH * aspect), h / (2 * tanH)) * 1.08));
+        cx = (x0 + x1) / 2; cy = (y0 + y1) / 2 + 6;
+        opts = Object.assign({}, opts, { dist });
+      }
+      const to = new THREE.Vector3(cx, cy, 0);
       const dir = opts.action ? new THREE.Vector3(0.3, -0.75, 0.6).normalize() : camera.position.clone().sub(controls.target).normalize();
       const dist = opts.dist || (opts.action ? 400 : 470);
       if (opts.action) document.getElementById('topBtn').setAttribute('aria-pressed', 'false');
+      if (opts.rows) spotRows = opts.rows.slice();
       camAnim = { t0: performance.now(), dur: reduced ? 1 : 900, fromT: controls.target.clone(), toT: to, fromP: camera.position.clone(), toP: to.clone().addScaledVector(dir, dist) };
       camShift = null;
     }
@@ -3668,7 +3683,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
     function nameTape(c, name, container) {
       const ll = LISTLIKE.includes(container), hy = ll ? (container === 'stringTray' ? 13 : 15) : 28, hx = ll ? 52 : 28;
       const w = Math.min(2 * hx - 4, Math.max(26, 6 * name.length + 8));
-      sticker(c, name, w, 9, -hx + w / 2 + 2, -(hy + (ll ? 12 : 5.5)), true);   // in front, like the name under every socket (lists: below the index stickers)
+      sticker(c, name, w, 9, -hx + w / 2 + 2, -(hy + (ll ? 19 : 5.5)), true);   // in front, like the name under every socket (lists: below the index stickers)
     }
     // ---- memory rendering ----
     // Every name sits on the row of the statement that first created it, in the names strip to the right of
@@ -3709,7 +3724,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
     function idxStickers(host, list) {
       const key = list.map(a => a[0] + '@' + a[3]).join('|'); if (host.userData.idxKey === key) return;
       host.children.filter(c => c.userData.idx).forEach(c => { host.remove(c); if (c.material.map) c.material.map.dispose(); c.material.dispose(); c.geometry.dispose(); });
-      const n0 = host.children.length; list.forEach(a => sticker(host, a[0], a[1], a[2], a[3], a[4], true)); host.children.slice(n0).forEach(c => { c.userData.idx = true; });
+      const n0 = host.children.length; list.forEach(a => sticker(host, a[0], a[1], a[2], a[3], a[4], 'idx')); host.children.slice(n0).forEach(c => { c.userData.idx = true; });
       host.userData.idxKey = key;
     }
     const lift = (m, x, y) => { if (m && m.userData.sprite) m.userData.sprite.position.set(x, y, 26); };
@@ -3887,7 +3902,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
             if (o.kind === 'tuple' && !(t === 0 && tray.visible === false)) addPart({ part: 'tupleRail', x: tx, y, z: 16, color: CCOL.rail }, true);
             if (t === 0) lift(tray, tx, y + 21);
             for (let k = 0; k < 4; k++) { const idx = t * 4 + k; if (idx >= n) break; reg(o.ref + '|' + idx, o.ref, tokenFor(o.items[idx], tx - 36 + 24 * k, y, { main: short(o.items[idx]), sub: '' }, 8, 5.6), o.items[idx]); }
-            { const L = []; for (let k = 0; k < 4; k++) { const idx = t * 4 + k; if (idx < Math.max(n, 1)) L.push([`[${idx}]`, 14, 6, -36 + 24 * k, -16]); } idxStickers(idxHost(tray, tx, y), L); }
+            { const L = []; for (let k = 0; k < 4; k++) { const idx = t * 4 + k; if (idx < Math.max(n, 1)) L.push([`[${idx}]`, 17, 8.5, -36 + 24 * k, -21]); } idxStickers(idxHost(tray, tx, y), L); }
           }
           w = 120 * trays;
           if (n > 24) { addPart({ part: 'card', x: x + w + 25, y, z: 6, color: '#f4f0de', name: `+${n - 24} more items`, labelSize: 4.4 }, true); w += 60; }
@@ -4011,7 +4026,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
               const sl = []; chars.slice(t * 6, t * 6 + 6).forEach((ch, j) => {
                 const i = t * 6 + j;
                 const c = addPart({ part: 'character', x: tx - 40 + 16 * j, y, z: 8, color: CCOL.string, name: ch === ' ' ? '␣' : ch, sub: '', labelSize: 5.4 }, true);
-                sl.push([String(i), 8, 6, -40 + 16 * j, -16]);
+                sl.push([String(i), 11, 8, -40 + 16 * j, -20]);
                 reg(skey + '|' + i, skey, c, ch); strTok.set('sv:' + e.v + '|' + i, c);
               });
               idxStickers(idxHost(tray, tx, y), sl);
@@ -4379,7 +4394,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
     (function loop() {
       requestAnimationFrame(loop);
       const t = performance.now(), dt = Math.min(64, t - t0); t0 = t;
-      updateFork(dt, t); updateErrFx(t); updatePaper(t); updateBenchFx(t);
+      updateFork(dt, t); updateErrFx(t); updatePaper(t); updateBenchFx(t); updateSpot(dt);
       if (!reduced) for (const d of dyn) if (d.userData.belt) d.userData.belt.offset.x -= dt / 900;
       if (labelsOn) declutter(t);
       if (spotHover && spotHover.visible) spotHover.userData.fill.material.opacity = .16 + .1 * Math.sin(t / 220);
@@ -4526,8 +4541,8 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
       if (lcd) {
         lcdSprites = lcd.map(sg => { const sp = lcdSprite(sg); sp.position.set(bx, by + 10, 66); sp.visible = false; scene.add(sp); objs.push(sp); return sp; });
         if (stepOps.length > 1) midSprites = stepOps.map((x, i) => {
-          const sp = textSprite(`${String(I.short(x.a, 10))} ${x.op} ${x.b && x.b.skipped ? '–' : String(I.short(x.b, 10))} = ${String(I.short(x.r, 10))}`, 6.2, {});
-          sp.position.set(bx, by + 10, 80 + 10.5 * (stepOps.length - 1 - i)); sp.visible = false; sp.renderOrder = 24; scene.add(sp); objs.push(sp); return sp;
+          const sp = textSprite(`${String(I.short(x.a, 10))} ${x.op} ${x.b && x.b.skipped ? '–' : String(I.short(x.b, 10))} = ${String(I.short(x.r, 10))}`, 7.6, {});
+          sp.position.set(bx, by + 10, 80 + 12.5 * (stepOps.length - 1 - i)); sp.visible = false; sp.renderOrder = 24; scene.add(sp); objs.push(sp); return sp;
         });
       }
       // the worker: an inspector (clipboard) for comparisons, a packer for calculations
@@ -4544,7 +4559,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
       [[bp.A, o.names && o.names[0]], [bp.B, o.names && o.names[1]]].forEach(([slot, n]) => {
         if (!slot || !n || !n.name) return;
         const t = 'aus ' + n.name + (n.index !== undefined ? `[${n.index}]` : n.attr ? '.' + n.attr : '');
-        const sp = textSprite(t, 5.2, {}); sp.visible = true; sp.renderOrder = 21; sp.position.set(slot.position.x, slot.position.y - 19, 12); scene.add(sp); objs.push(sp);
+        const sp = textSprite(t, 6.4, {}); sp.visible = true; sp.renderOrder = 21; sp.position.set(slot.position.x, slot.position.y - 19, 12); scene.add(sp); objs.push(sp);
       });
       let stamp = null, signal = null;
       // one stamp says the result, and for a decision also the way the forklift will drive
@@ -4677,6 +4692,34 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
         if (k >= 1) { f.objs.forEach(o => { scene.remove(o); o.traverse(c => { if (c.material) { if (c.material.map) c.material.map.dispose(); c.material.dispose(); } if (c.geometry) c.geometry.dispose(); }); }); tempFx.splice(i, 1); }
       }
     }
+    // ---- spotlight: during a step only the working row and the shelves it reads from stay at full strength.
+    // Everything else fades to a quiet background (signalling, not hiding: it is still there and readable).
+    let spotRows = null, spotOn = true;
+    const SPOT_DIM = .3;
+    function spotK(m) {
+      if (!spotOn || blind || !spotRows) return 1;
+      return spotRows.some(y => Math.abs(m.position.y - y) < 24) ? 1 : SPOT_DIM;
+    }
+    function spotMat(mat, k) {
+      if (!mat || Array.isArray(mat) || mat.isLineDashedMaterial) return;
+      const u = mat.userData;
+      if (u._last === undefined || Math.abs(mat.opacity - u._last) > 1e-4) { u._base = mat.opacity; u._bt = mat.transparent; }   // someone else set it: that is the new base
+      const o = u._base * k; mat.opacity = o; u._last = o;
+      const tr = u._bt || k < .999; if (mat.transparent !== tr) { mat.transparent = tr; mat.needsUpdate = true; }
+    }
+    function updateSpot(dt) {
+      const a = reduced ? 1 : Math.min(1, dt / 160);
+      for (const arr of [parts, dyn]) for (const m of arr) {
+        if (!m.material || m.userData.part === 'panel' || m.userData.never) continue;
+        const want = spotK(m), k0 = m.userData._sk ?? 1;
+        if (k0 === 1 && want === 1) continue;
+        let k = k0 + (want - k0) * a; if (Math.abs(k - want) < .01) k = want;
+        m.userData._sk = k;
+        spotMat(m.material, k); m.children.forEach(c => spotMat(c.material, k));
+        if (m.userData.sprite) spotMat(m.userData.sprite.material, k);
+        if (m.userData.card) spotMat(m.userData.card.material, k);
+      }
+    }
     // ---- focus: only the stations of the current step stay fully visible; the others step back a little
     function setFocus(sids) {
       for (const m of parts) {
@@ -4788,10 +4831,10 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
       if (!text) return;
       if (!tape) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox; w = Math.min(w, bb.max.x - bb.min.x - 2.5); h = Math.min(h, bb.max.y - bb.min.y - 2.5); }
       const c = document.createElement('canvas'); c.width = Math.round(w * 12); c.height = Math.round(h * 12); const x = c.getContext('2d');
-      x.fillStyle = tape ? '#efe2bf' : '#f6f1e1'; x.fillRect(0, 0, c.width, c.height);
+      x.fillStyle = tape === 'idx' ? '#2b3035' : tape ? '#efe2bf' : '#f6f1e1'; x.fillRect(0, 0, c.width, c.height);
       let fs = c.height * .62; x.font = `700 ${fs}px "JetBrains Mono", ui-monospace, Menlo, monospace`;
       while (x.measureText(text).width > c.width * .9 && fs > 10) { fs -= 2; x.font = `700 ${fs}px "JetBrains Mono", ui-monospace, Menlo, monospace`; }
-      x.fillStyle = '#1f2326'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, c.height / 2 + 1);
+      x.fillStyle = tape === 'idx' ? '#ffffff' : '#1f2326'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, c.height / 2 + 1);
       const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
       const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t }));
       if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
@@ -5102,6 +5145,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
       holdMs: () => Math.max(0, (fork.holdUntil || 0) - performance.now()),
       drawBelts, tube, setFocus,
       lightLine, dragGhost, screenOf, shownSid: () => pawnSid, sliceFrame, printLabel, setTerminal, popup, setLap,
+      spotlight(rows) { spotRows = rows ? rows.slice() : null; }, setSpot(on) { spotOn = !!on; },
       setBlind(on) { blind = !!on; applyBlind(); pawn.visible = pawnWanted && !fork.on && !blind; },
       isBlind() { return blind; },
       errorEvent,
@@ -5665,6 +5709,21 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
       st.running ? 'Läuft' : r.state === 'input' ? 'Wartet auf Eingabe' : r.state === 'done' ? 'Fertig' : r.state === 'error' ? 'Fehler' : r.steps ? 'Pause' : 'Bereit';
     s.innerHTML = `<b>${txt}</b> · Schritt ${r.steps}`;
   }
+  // the rows a line works with: its own row and the rows of the stations that own the names it uses
+  function namesAt(s) {
+    const l = (s.full || s.label || '').trim(), out = [...(s.dataNames || [])]; let m;
+    if ((m = /^for\s+(.+?)\s+in\b/.exec(l))) out.push(...m[1].replace(/[()]/g, '').split(',').map(x => x.trim()));
+    if ((m = /^def\s+(\w+)\s*\((.*)\)/.exec(l))) out.push(m[1], ...m[2].split(',').map(x => x.split('=')[0].trim()));
+    if ((m = /^([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)\s*=(?!=)/.exec(l))) out.push(...m[1].split(',').map(x => x.trim()));
+    return out.filter(Boolean);
+  }
+  function rowsFor(s) {
+    if (!s || !st.plan) return null;
+    const ids = new Set(((s.full || s.label || '').replace(/(["'])(?:\\.|(?!\1).)*\1/g, '').match(/[A-Za-z_]\w*/g) || []));
+    const ys = [s.y];
+    for (const t of st.plan.stations) if (t !== s && namesAt(t).some(n => ids.has(n)) && !ys.includes(t.y)) ys.push(t.y);
+    return ys;
+  }
   function renderAll(opts = {}) {
     const r = st.runner; if (!r) return;
     const I = r.I;
@@ -5679,9 +5738,11 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
       const acting = (r.steps > 0 || r.state === 'input') && (r.state === 'ready' || r.state === 'input') && !(mode.guided && mode.step >= 0);
       // first look at the station that is working (its workbench, its printer), then follow to the next line
       const ws = st.prevSid && st.plan.stations.find(x => x.sid === st.prevSid);
-      if (follow && ws && opts.animate && board.holdMs() > 60 && !(mode.guided && mode.step >= 0)) { board.focusRow(ws.y, { action: true, now: true }); camMode = 'action'; }
+      if (follow && ws && opts.animate && board.holdMs() > 60 && !(mode.guided && mode.step >= 0)) { board.focusRow(ws.y, { action: true, now: true, rows: rowsFor(ws) }); camMode = 'action'; }
+      else if (!follow && ws && acting) board.spotlight(rowsFor(ws));
       const asid = sid || (r.state === 'input' && r.waiting ? r.waiting.sid : null);
-      if (follow && acting && asid) { const sm = st.plan.stations.find(x => x.sid === asid); if (sm) board.focusRow(sm.y, { action: true }); camMode = 'action'; }
+      if (!acting) board.spotlight(null);
+      if (follow && acting && asid) { const sm = st.plan.stations.find(x => x.sid === asid); if (sm) board.focusRow(sm.y, { action: true, rows: rowsFor(sm) }); camMode = 'action'; }
       else if (follow && camMode === 'action' && !acting && !(r.state === 'error')) { camMode = 'top'; setTimeout(() => { board.view('top'); $('#topBtn').setAttribute('aria-pressed', 'true'); board.fit(); }, r.state === 'done' ? 1600 : 0); }
       else if (st.running || r.steps) board.keepInView();
     }
@@ -6842,6 +6903,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
   $('#speed').addEventListener('input', () => { if (st.running) { clearTimeout(st.timer); st.timer = setTimeout(tick, delay()); } });
   const toggle = (id, fn) => { const b = $(id); b.onclick = () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); fn(on); }; };
   toggle('#labelsBtn', on => board && board.setLabels(on));
+  toggle('#spotBtn', on => board && board.setSpot(on));
   toggle('#followBtn', on => board && board.setFollow(on));
   toggle('#forkBtn', on => { if (board) { board.setForklift(on); renderAll(); } });
   toggle('#blindBtn', on => setBlind(on));
