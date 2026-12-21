@@ -448,6 +448,25 @@ details[open] > summary { margin-bottom: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 </style>
+<style id="small-screens">
+/* small screens: the board gets the room */
+.app.side-closed .main { grid-template-rows: 1fr !important; }
+.app.board-big .codepane, .app.board-big .side { display: none !important; }
+.app.board-big .main { grid-template-columns: 1fr !important; grid-template-rows: 1fr !important; }
+.parts-bin .pt-btns { flex-wrap: nowrap; white-space: nowrap; }
+@media (max-width: 1420px), (max-height: 820px) {
+  .parts-bin .bin-cats { flex-wrap: nowrap !important; overflow-x: auto !important; }
+  .parts-bin .bin-hint { display: none; }
+  .parts-bin { padding: 6px 8px; }
+  .parts-bin .bin-search { margin: 0 0 2px; }
+  .puzzle-tray .ppart img { max-height: 44px; width: auto !important; }
+  .pt-cards { max-height: 30vh; }
+  .puzzle-tray:not(.parts-bin) .pt-cards { flex-wrap: nowrap !important; overflow-x: auto; overflow-y: hidden; }
+  .puzzle-tray .pgroup-row { flex-wrap: nowrap !important; flex: none; }
+  .puzzle-tray .ppart code { max-width: 220px; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .puzzle-tray { bottom: 52px; }
+}
+</style>
 </head>
 <body>
 <div class="tour" id="tour" hidden><div class="tour-spot" id="tourSpot"></div><div class="tour-card" id="tourCard" role="dialog" aria-label="Einführung"></div></div>
@@ -7376,6 +7395,13 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
   $('#modeFree').onclick = () => { const was = free.on; leaveFreeBuild(); setSegs('tasks'); setMode(false); if (was) loadExample(free.back || 'b1_lager'); };
   $('#binSearch').addEventListener('input', () => renderBin());
   $('#binSearch').addEventListener('keydown', e => { if (e.key === 'Escape') { e.target.value = ''; renderBin(); } });
+  // "Großes Brett": hide code and side panel so the board gets the whole width (small screens)
+  {
+    const bb = document.createElement('button'); bb.className = 'btn'; bb.id = 'bigBtn'; bb.type = 'button'; bb.setAttribute('aria-pressed', 'false');
+    bb.textContent = L2_('⤢ Großes Brett', '⤢ Big board'); bb.title = L2_('Code und Seitenleiste ausblenden, das Brett bekommt den ganzen Platz', 'Hide code and side panel so the board gets all the space');
+    const tools = $('.board-tools'), more = tools && tools.querySelector('.more'); if (tools) tools.insertBefore(bb, more || null);
+    bb.onclick = () => { const on = $('#app').classList.toggle('board-big'); bb.setAttribute('aria-pressed', String(on)); bb.textContent = on ? L2_('⤡ Code zeigen', '⤡ Show code') : L2_('⤢ Großes Brett', '⤢ Big board'); setTimeout(() => { if (board) { window.dispatchEvent(new Event('resize')); board.fit(); } }, 80); };
+  }
   $('#binFold').onclick = () => { const f = $('#partsBin').classList.toggle('folded'); $('#binFold').textContent = f ? 'Ausklappen' : 'Einklappen'; $('#binFold').setAttribute('aria-expanded', String(!f)); };
   $('#binClear').onclick = () => { if (ta.value.trim() && !confirm('Alles vom Brett nehmen?')) return; setCode(''); clearTimeout(compileTimer); compile('', { fit: true }); };
   $('#hintBtn').onclick = () => setHints(!mode.hints);
@@ -14500,6 +14526,13 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
   $('#modeFree').onclick = () => { const was = free.on; leaveFreeBuild(); setSegs('tasks'); setMode(false); if (was) loadExample(free.back || 'b1_lager'); };
   $('#binSearch').addEventListener('input', () => renderBin());
   $('#binSearch').addEventListener('keydown', e => { if (e.key === 'Escape') { e.target.value = ''; renderBin(); } });
+  // "Großes Brett": hide code and side panel so the board gets the whole width (small screens)
+  {
+    const bb = document.createElement('button'); bb.className = 'btn'; bb.id = 'bigBtn'; bb.type = 'button'; bb.setAttribute('aria-pressed', 'false');
+    bb.textContent = L2_('⤢ Großes Brett', '⤢ Big board'); bb.title = L2_('Code und Seitenleiste ausblenden, das Brett bekommt den ganzen Platz', 'Hide code and side panel so the board gets all the space');
+    const tools = $('.board-tools'), more = tools && tools.querySelector('.more'); if (tools) tools.insertBefore(bb, more || null);
+    bb.onclick = () => { const on = $('#app').classList.toggle('board-big'); bb.setAttribute('aria-pressed', String(on)); bb.textContent = on ? L2_('⤡ Code zeigen', '⤡ Show code') : L2_('⤢ Großes Brett', '⤢ Big board'); setTimeout(() => { if (board) { window.dispatchEvent(new Event('resize')); board.fit(); } }, 80); };
+  }
   $('#binFold').onclick = () => { const f = $('#partsBin').classList.toggle('folded'); $('#binFold').textContent = f ? 'Unfold' : 'Fold'; $('#binFold').setAttribute('aria-expanded', String(!f)); };
   $('#binClear').onclick = () => { if (ta.value.trim() && !confirm('Remove everything from the board?')) return; setCode(''); clearTimeout(compileTimer); compile('', { fit: true }); };
   $('#hintBtn').onclick = () => setHints(!mode.hints);
