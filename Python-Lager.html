@@ -3262,11 +3262,12 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
   $('#codeBox').addEventListener('mouseleave', () => hoverLine(null));
   gutter.addEventListener('mousemove', e => { const g = e.target.closest('.gl'); hoverLine(g ? +g.dataset.line : null); });
   gutter.addEventListener('mouseleave', () => hoverLine(null));
-  gutter.addEventListener('click', e => { const g = e.target.closest('.gl'); if (g && board) board.focusLine(+g.dataset.line); });
+  gutter.addEventListener('click', e => { const g = e.target.closest('.gl'); if (g && board) { board.focusLine(+g.dataset.line); } });
   function hoverLine(line) {
     const info = line && st.plan && st.code === ta.value ? st.plan.lineInfo.get(line) : null;
     setBand('#hoverBand', info ? line : null);
     const blk = info && st.plan.blocks.find(b => b.start === line);
+    if (typeof partHints !== 'undefined') partHints.hoverCode(info ? line : null);
     if (board) board.lightLine(info ? line : null, false, blk ? blk.end : null);
   }
   // the line being written (cursor) stays softly lit on the board
@@ -4642,7 +4643,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
         const hits = ray.intersectObjects([...dyn, ...parts.filter(m => m.userData.part !== 'panel')], true);
         let m = hits.length ? hits[0].object : null; while (m && !m.userData.part && m.parent) m = m.parent;
         const info = m && m.userData.info;
-        api.onHoverPart && api.onHoverPart(info);
+        api.onHoverPart && api.onHoverPart(info, m);
         api.hoverInfo = movable(m) ? info : null;
         // the pick-up light: a movable piece glows from below when the pointer is on it
         if (movable(m) && !st_running()) { pickLight.position.set(m.position.x, m.position.y, .8); pickLight.scale.setScalar(m.userData.part === 'operator' ? 1.6 : 1); pickLight.visible = true; renderer.domElement.style.cursor = 'grab'; }
@@ -5684,7 +5685,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
     const r = st.runner;
     if (r.state === 'input') { $('#inField').focus(); return; }
     if (r.state !== 'ready') return;
-    r.step(); renderAll({ animate: true });
+    r.step(); renderAll({ animate: true }); partHints.after();
     if (r.state === 'input') $('#inField').focus();
   }
   function back() {
@@ -5715,7 +5716,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
     const text = $('#inField').value; $('#inField').value = '';
     r.provideInput(text);
     checkPrediction();
-    renderAll({ animate: true });
+    renderAll({ animate: true }); partHints.after();
     if (st.resumeAfterInput && r.state === 'ready') { st.running = true; st.resumeAfterInput = false; st.timer = setTimeout(tick, delay()); }
   });
 
@@ -6325,7 +6326,6 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
       if (predictClick(m)) return;
       const info = m.userData.info;
       if (m.userData.nodeId && info && info.line) { scrollToLine(info.line); setBand('#hoverBand', info.line); setTimeout(() => setBand('#hoverBand', null), 1600); }
-      if (m.userData.nodeId && info) toast(`${KIND_NAMES[info.kind]}: ${info.full || info.label}`);
     };
     board.onMoved = () => { const r = st.runner; if (r) { const sid = r.state === 'input' && r.waiting ? r.waiting.sid : r.event && r.event.sid; board.placePawn(sid, r.state); board.setCallers(r.I.callStack.map(f => f.caller && f.caller.sid).filter(Boolean)); } };
     $('#applyLabel').onclick = () => board.labelSelected($('#labelText').value.trim());
@@ -6743,7 +6743,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
     setCode('');
     clearTimeout(compileTimer); compile('', { fit: true });
     $('#puzzleBtn').textContent = 'Puzzle beenden'; renderTray(); $('#puzzleTray').hidden = false; puzzleView();
-    if (!window.__legendHinted) { window.__legendHinted = true; const hint = () => { const o = $('#tourOffer'); if (o && !o.hidden) return setTimeout(hint, 1500); toast('Neu hier? „Was ist was?“ erklärt Farben und Formen der Teile.'); }; setTimeout(hint, 1200); }
+    if (!window.__legendHinted) { window.__legendHinted = true; const hint = () => { const o = $('#tourOffer'); if (o && !o.hidden) return setTimeout(hint, 1500); toast('Tipp: Zeig kurz mit der Maus auf ein Teil oder eine Codezeile.'); }; setTimeout(hint, 1200); }
 
   }
   // while building, the whole board is in view from above (the tray sits below it)
@@ -7094,7 +7094,9 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
       h += `<h4>Was leuchtet beim Ausführen?</h4><div class="pl-stones">${L_('#ffb020', 'Bernstein: hier passiert jetzt etwas (Station, Fach, Weg des Greifarms)')}${L_('#7c3aed', 'Lila gestrichelt: ein Adresszettel zeigt auf seinen Kasten')}${L_('#c9c6bd', 'Blass: kommt gleich dran oder wird gerade nicht gebraucht', true)}</div><p class="pl-note">Die Farbe eines Steins zeigt nur seinen Typ. Was mit ihm passiert, zeigt der Greifarm: die Leuchtspur ist sein Weg.</p>`;
       h += `<h4>Verschachtelt (Kasten im Kasten)</h4><p class="pl-note">Ein Fach enthält dann einen <b>Adresszettel</b> (z.&nbsp;B. DICT3), keinen zweiten Kasten. Der Zettel zeigt auf den Kasten daneben. Bei <code>inventar["978-1"]["Titel"]</code> leuchtet der Weg Fach für Fach.</p>`;
       h += `<h4>Wohin legen?</h4><ul class="pl-rules"><li><b>Unter</b> eine Station: die Zeile kommt danach.</li><li><b>Rechts neben</b> if, for, while oder def: hinein in den Block (eingerückt).</li><li><b>Direkt unter START</b>: ganz an den Anfang.</li><li>Der <b>Stapler</b> ist Python: er fährt die schwarze Straße entlang und erledigt pro Schritt eine Station.</li><li>Sein <b>Greifarm</b> bewegt jeden Wert: er nimmt den Stein dort, wo er liegt (Gabel, Fach, Werkbank), und setzt ihn ab, wo er hingehört.</li></ul>`;
-      body.innerHTML = h; body.dataset.built = '1';
+      body.innerHTML = `<div id="plProg"></div><button class="btn pl-allbtn" type="button">${esc(L2_('Alle Teile zeigen ▾', 'Show all parts ▾'))}</button><div id="plAll" hidden>${h}<button class="btn pl-reset" type="button">${esc(L2_('Alle Erklärkarten noch einmal zeigen', 'Show all explanation cards again'))}</button></div>`; body.dataset.built = '1';
+    }
+    { const pp = $('#plProg'); if (pp) { const ph = legendProgram(); pp.innerHTML = ph; if (!ph) { $('#plAll').hidden = false; const ab = body.querySelector('.pl-allbtn'); if (ab) ab.hidden = true; } else { const ab = body.querySelector('.pl-allbtn'); if (ab) ab.hidden = false; } }
     }
     $('#partsLegend').hidden = false; $('#plClose').focus();
   }
@@ -7102,6 +7104,221 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
   document.querySelectorAll('.legend-open').forEach(b => b.addEventListener('click', () => $('#partsLegend').hidden ? openLegend() : closeLegend()));
   $('#plClose').onclick = closeLegend;
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#partsLegend').hidden) closeLegend(); });
+
+  // ---- explanation cards: a new kind of part is explained the first time it is used, right next to it
+  const EN_ = typeof window !== 'undefined' && window.PL_LANG === 'en';
+  const L2_ = (de, en) => (EN_ ? en : de);
+  const CONCEPTS = {
+    start: [L2_('Der Stapler ist Python', 'The forklift is Python'), L2_('Ein Schritt = eine Station.', 'One step = one station.')],
+    name: [L2_('Name = Sockel, Wert = Stein', 'Name = socket, value = stone'), L2_('Die Farbe des Steins ist der Typ.', 'The colour of the stone is its type.')],
+    bench: [L2_('Werkbank', 'Workbench'), L2_('Rechnet oder vergleicht.', 'Calculates or compares.')],
+    print: [L2_('Drucker (print)', 'Printer (print)'), L2_('Etikett in der Konsole. Speichert nichts.', 'Label in the console. Stores nothing.')],
+    input: [L2_('Terminal (input)', 'Terminal (input)'), L2_('Wartet auf dich. Antwort ist immer Text.', 'Waits for you. The answer is always text.')],
+    if: [L2_('Weiche (if)', 'Switch (if)'), L2_('True → rechts hinein. False → vorbei.', 'True → turn right. False → drive past.')],
+    else: [L2_('else', 'else'), L2_('Nur wenn die Bedingung False war.', 'Only if the condition was False.')],
+    ifEnd: [L2_('Ende des if', 'End of the if'), L2_('Keine Codezeile: hier treffen sich die Wege.', 'No code line: the paths meet here.')],
+    loop: [L2_('Schleife', 'Loop'), L2_('Rechts wird wiederholt. Fähnchen = Ausgang.', 'The right side repeats. Flag = exit.')],
+    loopEnd: [L2_('Zurück zum Test', 'Back to the test'), L2_('Keine Codezeile: Pfeil nach oben.', 'No code line: arrow points up.')],
+    jump: [L2_('break / continue', 'break / continue'), L2_('break: raus. continue: zurück zum Test.', 'break: out. continue: back to the test.')],
+    return: [L2_('return', 'return'), L2_('Bringt den Wert zum Aufruf zurück.', 'Takes the value back to the call.')],
+    def: [L2_('Werkstatt (def)', 'Workshop (def)'), L2_('Nur gebaut. Läuft erst beim Aufruf.', 'Only built. Runs when called.')],
+    call: [L2_('Aufruf', 'Call'), L2_('Ab in die Werkstatt, Argumente mit.', 'Into the workshop, arguments along.')],
+    class: [L2_('Bauplan (class)', 'Blueprint (class)'), L2_('Jedes Objekt ist eine eigene Palette.', 'Each object is its own pallet.')],
+    import: [L2_('Werkzeugkasten (import)', 'Toolbox (import)'), L2_('Holt fertige Werkzeuge, z. B. math.', 'Fetches ready tools, e.g. math.')],
+    list: [L2_('Liste = Tablett', 'List = tray'), L2_('Fächer zählen ab [0].', 'Compartments count from [0].')],
+    tuple: [L2_('Tupel', 'Tuple'), L2_('Versiegelt: nichts änderbar.', 'Sealed: nothing can change.')],
+    dictionary: [L2_('Dictionary', 'Dictionary'), L2_('Schublade per Schlüssel statt Nummer.', 'Drawer by key, not by number.')],
+    setBin: [L2_('Set = Schale', 'Set = bowl'), L2_('Keine Reihenfolge, keine Doppelten.', 'No order, no duplicates.')],
+    stringTray: [L2_('String', 'String'), L2_('Buchstaben in Fächern. Unveränderbar.', 'Letters in compartments. Unchangeable.')],
+    instance: [L2_('Objekt = Palette', 'Object = pallet'), L2_('Eigene Fächer für die Attribute.', 'Own compartments for attributes.')],
+    ref: [L2_('Zweiter Name = Adresszettel', 'Second name = address slip'), L2_('Keine Kopie! Zwei Namen, ein Behälter.', 'No copy! Two names, one container.')],
+    method: [L2_('Methode', 'Method'), L2_('Ändert den Behälter direkt.', 'Changes the container directly.')],
+    try: [L2_('try / except', 'try / except'), L2_('Fehler? Weiter bei except.', 'Error? Continue at except.')],
+  };
+  const KIND_CONCEPT = { start: 'start', print: 'print', input: 'input', if: 'if', else: 'else', merge: 'ifEnd', loop: 'loop', loopret: 'loopEnd', break: 'jump', continue: 'jump', return: 'return', def: 'def', fentry: 'call', class: 'class', import: 'import', try: 'try' };
+  function conceptsOf(stn) {
+    if (!stn) return [];
+    const out = [], add = k => { if (k && CONCEPTS[k] && !out.includes(k)) out.push(k); };
+    if (stn.kind === 'data') {
+      const src = String(stn.full || stn.label || ''), m = src.match(/^\s*[A-Za-z_]\w*\s*=\s*([A-Za-z_]\w*)\s*$/);
+      const isRef = m && st.plan.stations.some(o => o.kind === 'data' && o.container && o !== stn && (o.dataNames || []).includes(m[1]));
+      // a container carries its name as a label (no socket); a second name for it gets an address slip
+      if (isRef) add('ref'); else if (stn.container) add(stn.container); else add('name');
+      if (stn.viaInput) add('input');
+      if (stn.calc) add('bench');
+    } else if (stn.kind === 'cond' || stn.bench || (stn.benchChain && stn.benchChain.length)) add('bench');
+    if (stn.kind === 'stmt' && /[A-Za-z_\]\)]\.[A-Za-z_]\w*\(/.test(String(stn.full || stn.label || ''))) add('method');
+    add(KIND_CONCEPT[stn.kind]);
+    return out;
+  }
+  let seen = {}; try { seen = JSON.parse(localStorage.getItem('pl.seen') || '{}') || {}; } catch (e) { seen = {}; }
+  let cardsOn = true; try { cardsOn = localStorage.getItem('pl.cards') !== 'off'; } catch (e) {}
+  const saveSeen = () => { try { localStorage.setItem('pl.seen', JSON.stringify(seen)); } catch (e) {} };
+  const pane = $('#view').parentElement;
+  const card = document.createElement('div'); card.className = 'part-card'; card.id = 'partCard'; card.hidden = true;
+  card.setAttribute('role', 'dialog'); card.setAttribute('aria-live', 'polite');
+  pane.appendChild(card);
+  const cs = document.createElement('style');
+  cs.textContent = `.part-card{position:absolute;z-index:8;max-width:250px;background:var(--panel);color:var(--ink);border:2px solid #ffb020;border-radius:10px;padding:7px 28px 7px 10px;box-shadow:0 6px 18px rgba(0,0,0,.18);font-size:13.5px;line-height:1.35;cursor:pointer;animation:pcIn .25s ease-out}
+@keyframes pcIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+.part-card b{display:block;font-size:14px}.part-card .pc-k+.pc-k{margin-top:5px;padding-top:5px;border-top:1px dashed var(--line)}
+.part-card .pc-x{position:absolute;top:3px;right:4px;background:none;border:0;font-size:15px;line-height:1;padding:3px;cursor:pointer;color:var(--muted,#666)}
+.part-card.is-hover{pointer-events:none;border-style:dashed}.part-card.is-hover .pc-x{display:none}
+.part-card .pc-mute{position:absolute;bottom:3px;right:4px;background:none;border:0;font-size:12px;padding:2px;cursor:pointer;opacity:.55}.part-card .pc-mute:hover{opacity:1}
+#pcLink{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:7;overflow:visible}
+#pcLink path{fill:none;stroke:#ffb020;stroke-width:2.5;stroke-dasharray:6 5;animation:pcDash 1s linear infinite}#pcLink circle{fill:#ffb020}
+@keyframes pcDash{to{stroke-dashoffset:-11}}
+.pl-prog h4{margin-top:0}.pl-row.pl-click{cursor:pointer}.pl-row.pl-click:hover{outline:2px solid #ffb020}.pl-allbtn{margin:10px 0 4px}.pl-reset{margin-top:8px}`;
+  document.head.appendChild(cs);
+  // a live line from the code line to its part: code and board are linked without extra words
+  const link = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); link.id = 'pcLink'; link.style.display = 'none';
+  link.innerHTML = '<path/><circle r="4"/><circle r="4"/>'; document.body.appendChild(link);
+  function drawLink() {
+    if (!open || !open.line || !board) { link.style.display = 'none'; return; }
+    const ed = $('#editor'), er = ed.getBoundingClientRect(), y1 = er.top + PAD + (open.line - 0.5) * LH - ed.scrollTop;
+    const p = board.screenOf(open.sid);
+    if (!p || !p.inside || y1 < er.top || y1 > er.bottom || st.code !== ta.value) { link.style.display = 'none'; return; }
+    const x1 = er.right - 8, x2 = p.x, y2 = p.y, mx = (x1 + x2) / 2;
+    const [path, c1, c2] = link.children;
+    path.setAttribute('d', `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`);
+    c1.setAttribute('cx', x1); c1.setAttribute('cy', y1); c2.setAttribute('cx', x2); c2.setAttribute('cy', y2);
+    link.style.display = '';
+  }
+  let open = null, waitT = null;
+  function hideCard() {
+    clearTimeout(waitT); if (!open) return;
+    card.hidden = true; card.classList.remove('is-hover'); link.style.display = 'none';
+    if (open.band) { setBand('#hoverBand', null); if (board) board.lightLine(null); }
+    open = null;
+  }
+  function cardHTML(stn, keys, explicit) {
+    let h = keys.map(k => { const [t, x] = CONCEPTS[k]; return `<div class="pc-k"><b>${esc(t)}</b>${esc(x)}</div>`; }).join('');
+    h += `<button class="pc-x" data-pc="ok" type="button" aria-label="${esc(L2_('Schließen', 'Close'))}">✕</button>`;
+    if (!explicit) h += `<button class="pc-mute" data-pc="off" type="button" title="${esc(L2_('Keine Erklärkarten mehr', 'No more explanation cards'))}" aria-label="${esc(L2_('Keine Erklärkarten mehr', 'No more explanation cards'))}">🔕</button>`;
+    return h;
+  }
+  function place() {
+    if (!open || !board) return;
+    const p = board.screenOf(open.sid), pr = pane.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight;
+    card.classList.remove('at-left', 'at-right', 'at-top', 'at-bottom', 'free');
+    if (!p || !p.inside) { card.classList.add('free'); card.style.left = Math.max(8, (pr.width - w) / 2) + 'px'; card.style.top = '60px'; return; }
+    const x = p.x - pr.left, y = p.y - pr.top;
+    // above the part first (it covers lines that already ran), then below, then left or right of it
+    let left, top, side;
+    if (y - h - 46 >= 8) { side = 'at-top'; top = y - h - 46; left = Math.max(8, Math.min(pr.width - w - 8, x - 40)); card.style.setProperty('--px', Math.max(14, Math.min(w - 26, x - left)) + 'px'); }
+    else if (y + 40 + h <= pr.height - 8) { side = 'at-bottom'; top = y + 40; left = Math.max(8, Math.min(pr.width - w - 8, x - 40)); card.style.setProperty('--px', Math.max(14, Math.min(w - 26, x - left)) + 'px'); }
+    else if (x - 70 - w >= 8) { side = 'at-left'; left = x - 70 - w; top = Math.max(8, Math.min(pr.height - h - 8, y - 24)); }
+    else if (x + 70 + w <= pr.width - 8) { side = 'at-right'; left = x + 70; top = Math.max(8, Math.min(pr.height - h - 8, y - 24)); }
+    else { side = 'free'; left = Math.max(8, (pr.width - w) / 2); top = 8; }
+    card.classList.add(side); card.style.left = left + 'px'; card.style.top = top + 'px';
+  }
+  function follow() {
+    requestAnimationFrame(follow);
+    if (!open) return;
+    const r = st.runner;
+    if (r !== open.runner || (r && r.steps !== open.stepAt) || (typeof pred !== 'undefined' && pred.pending)) return hideCard();
+    place(); drawLink();
+  }
+  requestAnimationFrame(follow);
+  function showCard(stn, keys, explicit) {
+    hideCard();
+    if (!stn || !keys.length) return false;
+    const r = st.runner;
+    open = { sid: stn.sid, line: stn.line || 0, runner: r, stepAt: r ? r.steps : 0, band: false, keys, explicit };
+    card.innerHTML = cardHTML(stn, keys, explicit); card.hidden = false;
+    if (stn.line && st.code === ta.value) { scrollToLine(stn.line); setBand('#hoverBand', stn.line); if (board) board.lightLine(stn.line); open.band = true; }
+    place();
+    drawLink();
+    if (!explicit) { keys.forEach(k => { seen[k] = 1; }); saveSeen(); }
+    return true;
+  }
+  card.addEventListener('click', e => {
+    const b = e.target.closest('[data-pc]');
+    if (b && b.dataset.pc === 'off') { cardsOn = false; try { localStorage.setItem('pl.cards', 'off'); } catch (e2) {} const mb = $('#cardsBtn'); if (mb) mb.setAttribute('aria-pressed', 'false'); toast(L2_('Erklärkarten aus. Unter „Mehr“ kannst du sie wieder einschalten.', 'Explanation cards off. You can switch them on again under "More".')); }
+    hideCard();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) hideCard(); });
+  // after a step: wait until the forklift has finished, then explain a part that is new to this learner (at most one card per step)
+  function afterStep() {
+    clearTimeout(waitT);
+    const r = st.runner;
+    if (!cardsOn || !board || !r || !r.event || r.state === 'error' || r.state === 'done') return;
+    if (st.autoplay || st.running || mode.guided || board.isBlind() || (typeof free !== 'undefined' && free.on && !st.plan)) return;
+    const stn = st.plan && st.plan.stations.find(x => x.sid === r.event.sid);
+    const fresh = conceptsOf(stn).filter(k => !seen[k]).slice(0, 2);
+    if (!fresh.length) return;
+    const stepAt = r.steps, t0 = performance.now();
+    const tryShow = () => {
+      if (st.runner !== r || r.steps !== stepAt || !cardsOn) return;
+      if ((typeof pred !== 'undefined' && pred.pending) || st.running) return;
+      if ((board.busyMs() > 500 || board.holdMs() > 0) && performance.now() - t0 < 4000) { waitT = setTimeout(tryShow, 150); return; }
+      showCard(stn, fresh, false);
+    };
+    waitT = setTimeout(tryShow, 250);
+  }
+  // explain any part on request (click on a part, a line number or an entry of "Was ist was?")
+  function explainSid(sid) {
+    const stn = st.plan && st.plan.stations.find(x => x.sid === sid);
+    const keys = conceptsOf(stn);
+    if (!keys.length) return false;
+    return showCard(stn, keys.slice(0, 2), true);
+  }
+
+  // hover cards (like the hover hints in a code editor): rest the pointer on a part or a code line
+  let hoverT = null, hoverSid = null;
+  function hoverOk() {
+    return cardsOn !== null && board && st.plan && st.code === ta.value && !st.running && !st.autoplay && !mode.guided && !board.isBlind() && !(typeof pred !== 'undefined' && pred.pending);
+  }
+  function hoverSid_(sid, delay) {
+    if (sid === hoverSid) return;
+    hoverSid = sid; clearTimeout(hoverT);
+    if (open && open.hover && open.sid !== sid) hideCard();
+    if (!sid) return;
+    hoverT = setTimeout(() => {
+      if (hoverSid !== sid || !hoverOk() || (open && !open.hover)) return;
+      const stn = st.plan.stations.find(x => x.sid === sid), keys = conceptsOf(stn).slice(0, 2);
+      if (keys.length && showCard(stn, keys, true)) { open.hover = true; card.classList.add('is-hover'); }
+    }, delay);
+  }
+  const hoverPart = sid => hoverSid_(sid, 550);
+  const hoverCode = line => { const inf = line && st.plan && st.code === ta.value ? st.plan.lineInfo.get(line) : null; hoverSid_(inf ? inf.sid : null, 800); };
+  ta.addEventListener('keydown', () => { hoverSid = null; clearTimeout(hoverT); if (open && open.hover) hideCard(); });
+  var partHints = { after: afterStep, hide: hideCard, explain: explainSid, hoverPart, hoverCode, conceptsOf, CONCEPTS, reset() { seen = {}; saveSeen(); }, isOn: () => cardsOn };
+  window.__lagerPlan = () => st.plan;
+  // switch in "Mehr"
+  {
+    const mb = document.createElement('button'); mb.className = 'btn'; mb.id = 'cardsBtn'; mb.type = 'button';
+    mb.setAttribute('aria-pressed', cardsOn ? 'true' : 'false'); mb.textContent = L2_('Erklärkarten', 'Explanation cards');
+    mb.title = L2_('Ein neues Teil wird beim ersten Mal direkt am Brett erklärt', 'A new part is explained right on the board the first time it is used');
+    const anchor = $('#ropeBtn'); anchor.parentNode.insertBefore(mb, anchor);
+    mb.onclick = () => { cardsOn = mb.getAttribute('aria-pressed') !== 'true'; mb.setAttribute('aria-pressed', cardsOn); try { localStorage.setItem('pl.cards', cardsOn ? 'on' : 'off'); } catch (e) {} if (!cardsOn) hideCard(); };
+  }
+  // "Was ist was?": first the parts of THIS program (click: fly there and explain), the full catalogue on request
+  function legendProgram() {
+    const plan = st.plan; if (!plan || !board || !board.pieceImage) return '';
+    const rows = [], have = new Set();
+    const ordered = plan.stations.filter(s => s.kind !== 'end').slice().sort((a, b) => (a.lane === b.lane ? 0 : (a.lane || '') < (b.lane || '') ? -1 : 1) || b.y - a.y);
+    for (const s of ordered) for (const k of conceptsOf(s)) { if (have.has(k)) continue; have.add(k); rows.push([k, s]); }
+    if (!rows.length) return '';
+    let h = `<div class="pl-prog"><h4>${esc(L2_('In diesem Programm', 'In this program'))}</h4>`;
+    for (const [k, s] of rows) {
+      const code = String(s.full || s.label || '').split('\n')[0], im = s.line && code ? board.pieceImage(code) : null;
+      h += `<div class="pl-row pl-click" data-sid="${esc(s.sid)}" data-k="${esc(k)}" tabindex="0" role="button">${im ? `<img src="${im.url}" alt="" style="width:${Math.min(Math.round(im.w * .55), 170)}px">` : ''}<div>${s.line && code ? `<code>${esc(code)}</code>` : ''}<span><b>${esc(CONCEPTS[k][0])}</b></span></div></div>`;
+    }
+    return h + '</div>';
+  }
+  function goToPart(sid, k) {
+    const stn = st.plan && st.plan.stations.find(x => x.sid === sid); if (!stn) return;
+    $('#partsLegend').hidden = true;
+    if (board) board.focusRow(stn.y, { now: true });
+    setTimeout(() => { const keys = [k].concat(conceptsOf(stn).filter(x => x !== k)).slice(0, 2); showCard(stn, keys, true); }, 450);
+  }
+  $('#plBody').addEventListener('click', e => {
+    const row = e.target.closest('.pl-click'); if (row) return goToPart(row.dataset.sid, row.dataset.k);
+    if (e.target.closest('.pl-allbtn')) { const all = $('#plAll'); all.hidden = !all.hidden; e.target.closest('.pl-allbtn').textContent = all.hidden ? L2_('Alle Teile zeigen ▾', 'Show all parts ▾') : L2_('Alle Teile ausblenden ▴', 'Hide all parts ▴'); }
+    if (e.target.closest('.pl-reset')) { partHints.reset(); cardsOn = true; try { localStorage.setItem('pl.cards', 'on'); } catch (e2) {} const mb = $('#cardsBtn'); if (mb) mb.setAttribute('aria-pressed', 'true'); toast(L2_('Die Erklärkarten erscheinen wieder beim ersten Gebrauch.', 'The explanation cards will appear again at first use.')); }
+  });
+  $('#plBody').addEventListener('keydown', e => { const row = e.target.closest('.pl-click'); if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); goToPart(row.dataset.sid, row.dataset.k); } });
 
   // ---- Freies Bauen: an empty board and the parts bin
   var free = { on: false, back: 'b1_lager', cat: 0 };
@@ -7557,7 +7774,8 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
       board.onGarbage = refs => toast(refs.join(', ') + (refs.length > 1 ? ' haben' : ' hat') + ' keinen Namen mehr: Python löscht ' + (refs.length > 1 ? 'sie.' : 'das Objekt.'));
       board.blockTarget = boardTarget; board.exprFor = exprForSid; board.codeStyle = true; board.onMoveLine = moveLines; board.loopVarOf = sid => { const s_ = st.plan && st.plan.stations.find(x => x.sid === sid), n = s_ && s_.line && findFor(s_.line); return n && n.target && n.target.type === 'Name' ? n.target.id : null; }; board.onEditLine = editLine; board.isRunning = () => st.running; board.animScale = animScale();
       board.onBlockDrop = (id, info, x) => dropCode(id, boardTarget(info, x));
-      board.onHoverPart = info => {
+      board.onHoverPart = (info, m) => {
+        partHints.hoverPart(info && m && m.userData.nodeId ? m.userData.nodeId : null);
         hotGuide(info ? (info.headerLine || (st.plan && st.plan.blocks.some(b => b.start === info.line) ? info.line : null)) : null);
         // a piece under the pointer lights up its line in the code, and the piece itself gets the frame
         const fresh = st.code === ta.value, line = fresh && info ? (info.headerLine || info.line || null) : null;
@@ -10168,11 +10386,12 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
   $('#codeBox').addEventListener('mouseleave', () => hoverLine(null));
   gutter.addEventListener('mousemove', e => { const g = e.target.closest('.gl'); hoverLine(g ? +g.dataset.line : null); });
   gutter.addEventListener('mouseleave', () => hoverLine(null));
-  gutter.addEventListener('click', e => { const g = e.target.closest('.gl'); if (g && board) board.focusLine(+g.dataset.line); });
+  gutter.addEventListener('click', e => { const g = e.target.closest('.gl'); if (g && board) { board.focusLine(+g.dataset.line); } });
   function hoverLine(line) {
     const info = line && st.plan && st.code === ta.value ? st.plan.lineInfo.get(line) : null;
     setBand('#hoverBand', info ? line : null);
     const blk = info && st.plan.blocks.find(b => b.start === line);
+    if (typeof partHints !== 'undefined') partHints.hoverCode(info ? line : null);
     if (board) board.lightLine(info ? line : null, false, blk ? blk.end : null);
   }
   // the line being written (cursor) stays softly lit on the board
@@ -11548,7 +11767,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
         const hits = ray.intersectObjects([...dyn, ...parts.filter(m => m.userData.part !== 'panel')], true);
         let m = hits.length ? hits[0].object : null; while (m && !m.userData.part && m.parent) m = m.parent;
         const info = m && m.userData.info;
-        api.onHoverPart && api.onHoverPart(info);
+        api.onHoverPart && api.onHoverPart(info, m);
         api.hoverInfo = movable(m) ? info : null;
         // the pick-up light: a movable piece glows from below when the pointer is on it
         if (movable(m) && !st_running()) { pickLight.position.set(m.position.x, m.position.y, .8); pickLight.scale.setScalar(m.userData.part === 'operator' ? 1.6 : 1); pickLight.visible = true; renderer.domElement.style.cursor = 'grab'; }
@@ -12590,7 +12809,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
     const r = st.runner;
     if (r.state === 'input') { $('#inField').focus(); return; }
     if (r.state !== 'ready') return;
-    r.step(); renderAll({ animate: true });
+    r.step(); renderAll({ animate: true }); partHints.after();
     if (r.state === 'input') $('#inField').focus();
   }
   function back() {
@@ -12621,7 +12840,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
     const text = $('#inField').value; $('#inField').value = '';
     r.provideInput(text);
     checkPrediction();
-    renderAll({ animate: true });
+    renderAll({ animate: true }); partHints.after();
     if (st.resumeAfterInput && r.state === 'ready') { st.running = true; st.resumeAfterInput = false; st.timer = setTimeout(tick, delay()); }
   });
 
@@ -13231,7 +13450,6 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
       if (predictClick(m)) return;
       const info = m.userData.info;
       if (m.userData.nodeId && info && info.line) { scrollToLine(info.line); setBand('#hoverBand', info.line); setTimeout(() => setBand('#hoverBand', null), 1600); }
-      if (m.userData.nodeId && info) toast(`${KIND_NAMES[info.kind]}: ${info.full || info.label}`);
     };
     board.onMoved = () => { const r = st.runner; if (r) { const sid = r.state === 'input' && r.waiting ? r.waiting.sid : r.event && r.event.sid; board.placePawn(sid, r.state); board.setCallers(r.I.callStack.map(f => f.caller && f.caller.sid).filter(Boolean)); } };
     $('#applyLabel').onclick = () => board.labelSelected($('#labelText').value.trim());
@@ -13649,7 +13867,7 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
     setCode('');
     clearTimeout(compileTimer); compile('', { fit: true });
     $('#puzzleBtn').textContent = 'End puzzle'; renderTray(); $('#puzzleTray').hidden = false; puzzleView();
-    if (!window.__legendHinted) { window.__legendHinted = true; const hint = () => { const o = $('#tourOffer'); if (o && !o.hidden) return setTimeout(hint, 1500); toast('New here? “What is what?“ explains the colours and shapes of the parts.'); }; setTimeout(hint, 1200); }
+    if (!window.__legendHinted) { window.__legendHinted = true; const hint = () => { const o = $('#tourOffer'); if (o && !o.hidden) return setTimeout(hint, 1500); toast('Tip: rest the mouse on a part or a code line.'); }; setTimeout(hint, 1200); }
 
   }
   // while building, the whole board is in view from above (the tray sits below it)
@@ -14000,7 +14218,9 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
       h += `<h4>What lights up while running?</h4><div class="pl-stones">${L_('#ffb020', 'Amber: something is happening here now (station, compartment, path of the gripper arm)')}${L_('#7c3aed', 'Purple dashed: an address slip points to its box')}${L_('#c9c6bd', 'Pale: comes next or is not needed right now', true)}</div><p class="pl-note">The colour of a stone only shows its type. What happens to it is shown by the gripper arm: the light trail is its path.</p>`;
       h += `<h4>Nested (box in a box)</h4><p class="pl-note">A compartment then holds an <b>address slip</b> (e.g. DICT3), not a second box. The slip points to the box next to it. With <code>inventar["978-1"]["Titel"]</code> the path lights up compartment by compartment.</p>`;
       h += `<h4>Where does it go?</h4><ul class="pl-rules"><li><b>Below</b> a station: the line comes after it.</li><li><b>To the right of</b> if, for, while or def: into the block (indented).</li><li><b>Directly below START</b>: at the very beginning.</li><li>The <b>forklift</b> is Python: it drives along the black road and does one station per step.</li><li>Its <b>gripper arm</b> moves every value: it takes the stone where it lies (forks, compartment, workbench) and puts it down where it belongs.</li></ul>`;
-      body.innerHTML = h; body.dataset.built = '1';
+      body.innerHTML = `<div id="plProg"></div><button class="btn pl-allbtn" type="button">${esc(L2_('Alle Teile zeigen ▾', 'Show all parts ▾'))}</button><div id="plAll" hidden>${h}<button class="btn pl-reset" type="button">${esc(L2_('Alle Erklärkarten noch einmal zeigen', 'Show all explanation cards again'))}</button></div>`; body.dataset.built = '1';
+    }
+    { const pp = $('#plProg'); if (pp) { const ph = legendProgram(); pp.innerHTML = ph; if (!ph) { $('#plAll').hidden = false; const ab = body.querySelector('.pl-allbtn'); if (ab) ab.hidden = true; } else { const ab = body.querySelector('.pl-allbtn'); if (ab) ab.hidden = false; } }
     }
     $('#partsLegend').hidden = false; $('#plClose').focus();
   }
@@ -14008,6 +14228,221 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
   document.querySelectorAll('.legend-open').forEach(b => b.addEventListener('click', () => $('#partsLegend').hidden ? openLegend() : closeLegend()));
   $('#plClose').onclick = closeLegend;
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#partsLegend').hidden) closeLegend(); });
+
+  // ---- explanation cards: a new kind of part is explained the first time it is used, right next to it
+  const EN_ = typeof window !== 'undefined' && window.PL_LANG === 'en';
+  const L2_ = (de, en) => (EN_ ? en : de);
+  const CONCEPTS = {
+    start: [L2_('Der Stapler ist Python', 'The forklift is Python'), L2_('Ein Schritt = eine Station.', 'One step = one station.')],
+    name: [L2_('Name = Sockel, Wert = Stein', 'Name = socket, value = stone'), L2_('Die Farbe des Steins ist der Typ.', 'The colour of the stone is its type.')],
+    bench: [L2_('Werkbank', 'Workbench'), L2_('Rechnet oder vergleicht.', 'Calculates or compares.')],
+    print: [L2_('Drucker (print)', 'Printer (print)'), L2_('Etikett in der Konsole. Speichert nichts.', 'Label in the console. Stores nothing.')],
+    input: [L2_('Terminal (input)', 'Terminal (input)'), L2_('Wartet auf dich. Antwort ist immer Text.', 'Waits for you. The answer is always text.')],
+    if: [L2_('Weiche (if)', 'Switch (if)'), L2_('True → rechts hinein. False → vorbei.', 'True → turn right. False → drive past.')],
+    else: [L2_('else', 'else'), L2_('Nur wenn die Bedingung False war.', 'Only if the condition was False.')],
+    ifEnd: [L2_('Ende des if', 'End of the if'), L2_('Keine Codezeile: hier treffen sich die Wege.', 'No code line: the paths meet here.')],
+    loop: [L2_('Schleife', 'Loop'), L2_('Rechts wird wiederholt. Fähnchen = Ausgang.', 'The right side repeats. Flag = exit.')],
+    loopEnd: [L2_('Zurück zum Test', 'Back to the test'), L2_('Keine Codezeile: Pfeil nach oben.', 'No code line: arrow points up.')],
+    jump: [L2_('break / continue', 'break / continue'), L2_('break: raus. continue: zurück zum Test.', 'break: out. continue: back to the test.')],
+    return: [L2_('return', 'return'), L2_('Bringt den Wert zum Aufruf zurück.', 'Takes the value back to the call.')],
+    def: [L2_('Werkstatt (def)', 'Workshop (def)'), L2_('Nur gebaut. Läuft erst beim Aufruf.', 'Only built. Runs when called.')],
+    call: [L2_('Aufruf', 'Call'), L2_('Ab in die Werkstatt, Argumente mit.', 'Into the workshop, arguments along.')],
+    class: [L2_('Bauplan (class)', 'Blueprint (class)'), L2_('Jedes Objekt ist eine eigene Palette.', 'Each object is its own pallet.')],
+    import: [L2_('Werkzeugkasten (import)', 'Toolbox (import)'), L2_('Holt fertige Werkzeuge, z. B. math.', 'Fetches ready tools, e.g. math.')],
+    list: [L2_('Liste = Tablett', 'List = tray'), L2_('Fächer zählen ab [0].', 'Compartments count from [0].')],
+    tuple: [L2_('Tupel', 'Tuple'), L2_('Versiegelt: nichts änderbar.', 'Sealed: nothing can change.')],
+    dictionary: [L2_('Dictionary', 'Dictionary'), L2_('Schublade per Schlüssel statt Nummer.', 'Drawer by key, not by number.')],
+    setBin: [L2_('Set = Schale', 'Set = bowl'), L2_('Keine Reihenfolge, keine Doppelten.', 'No order, no duplicates.')],
+    stringTray: [L2_('String', 'String'), L2_('Buchstaben in Fächern. Unveränderbar.', 'Letters in compartments. Unchangeable.')],
+    instance: [L2_('Objekt = Palette', 'Object = pallet'), L2_('Eigene Fächer für die Attribute.', 'Own compartments for attributes.')],
+    ref: [L2_('Zweiter Name = Adresszettel', 'Second name = address slip'), L2_('Keine Kopie! Zwei Namen, ein Behälter.', 'No copy! Two names, one container.')],
+    method: [L2_('Methode', 'Method'), L2_('Ändert den Behälter direkt.', 'Changes the container directly.')],
+    try: [L2_('try / except', 'try / except'), L2_('Fehler? Weiter bei except.', 'Error? Continue at except.')],
+  };
+  const KIND_CONCEPT = { start: 'start', print: 'print', input: 'input', if: 'if', else: 'else', merge: 'ifEnd', loop: 'loop', loopret: 'loopEnd', break: 'jump', continue: 'jump', return: 'return', def: 'def', fentry: 'call', class: 'class', import: 'import', try: 'try' };
+  function conceptsOf(stn) {
+    if (!stn) return [];
+    const out = [], add = k => { if (k && CONCEPTS[k] && !out.includes(k)) out.push(k); };
+    if (stn.kind === 'data') {
+      const src = String(stn.full || stn.label || ''), m = src.match(/^\s*[A-Za-z_]\w*\s*=\s*([A-Za-z_]\w*)\s*$/);
+      const isRef = m && st.plan.stations.some(o => o.kind === 'data' && o.container && o !== stn && (o.dataNames || []).includes(m[1]));
+      // a container carries its name as a label (no socket); a second name for it gets an address slip
+      if (isRef) add('ref'); else if (stn.container) add(stn.container); else add('name');
+      if (stn.viaInput) add('input');
+      if (stn.calc) add('bench');
+    } else if (stn.kind === 'cond' || stn.bench || (stn.benchChain && stn.benchChain.length)) add('bench');
+    if (stn.kind === 'stmt' && /[A-Za-z_\]\)]\.[A-Za-z_]\w*\(/.test(String(stn.full || stn.label || ''))) add('method');
+    add(KIND_CONCEPT[stn.kind]);
+    return out;
+  }
+  let seen = {}; try { seen = JSON.parse(localStorage.getItem('pl.seen') || '{}') || {}; } catch (e) { seen = {}; }
+  let cardsOn = true; try { cardsOn = localStorage.getItem('pl.cards') !== 'off'; } catch (e) {}
+  const saveSeen = () => { try { localStorage.setItem('pl.seen', JSON.stringify(seen)); } catch (e) {} };
+  const pane = $('#view').parentElement;
+  const card = document.createElement('div'); card.className = 'part-card'; card.id = 'partCard'; card.hidden = true;
+  card.setAttribute('role', 'dialog'); card.setAttribute('aria-live', 'polite');
+  pane.appendChild(card);
+  const cs = document.createElement('style');
+  cs.textContent = `.part-card{position:absolute;z-index:8;max-width:250px;background:var(--panel);color:var(--ink);border:2px solid #ffb020;border-radius:10px;padding:7px 28px 7px 10px;box-shadow:0 6px 18px rgba(0,0,0,.18);font-size:13.5px;line-height:1.35;cursor:pointer;animation:pcIn .25s ease-out}
+@keyframes pcIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+.part-card b{display:block;font-size:14px}.part-card .pc-k+.pc-k{margin-top:5px;padding-top:5px;border-top:1px dashed var(--line)}
+.part-card .pc-x{position:absolute;top:3px;right:4px;background:none;border:0;font-size:15px;line-height:1;padding:3px;cursor:pointer;color:var(--muted,#666)}
+.part-card.is-hover{pointer-events:none;border-style:dashed}.part-card.is-hover .pc-x{display:none}
+.part-card .pc-mute{position:absolute;bottom:3px;right:4px;background:none;border:0;font-size:12px;padding:2px;cursor:pointer;opacity:.55}.part-card .pc-mute:hover{opacity:1}
+#pcLink{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:7;overflow:visible}
+#pcLink path{fill:none;stroke:#ffb020;stroke-width:2.5;stroke-dasharray:6 5;animation:pcDash 1s linear infinite}#pcLink circle{fill:#ffb020}
+@keyframes pcDash{to{stroke-dashoffset:-11}}
+.pl-prog h4{margin-top:0}.pl-row.pl-click{cursor:pointer}.pl-row.pl-click:hover{outline:2px solid #ffb020}.pl-allbtn{margin:10px 0 4px}.pl-reset{margin-top:8px}`;
+  document.head.appendChild(cs);
+  // a live line from the code line to its part: code and board are linked without extra words
+  const link = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); link.id = 'pcLink'; link.style.display = 'none';
+  link.innerHTML = '<path/><circle r="4"/><circle r="4"/>'; document.body.appendChild(link);
+  function drawLink() {
+    if (!open || !open.line || !board) { link.style.display = 'none'; return; }
+    const ed = $('#editor'), er = ed.getBoundingClientRect(), y1 = er.top + PAD + (open.line - 0.5) * LH - ed.scrollTop;
+    const p = board.screenOf(open.sid);
+    if (!p || !p.inside || y1 < er.top || y1 > er.bottom || st.code !== ta.value) { link.style.display = 'none'; return; }
+    const x1 = er.right - 8, x2 = p.x, y2 = p.y, mx = (x1 + x2) / 2;
+    const [path, c1, c2] = link.children;
+    path.setAttribute('d', `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`);
+    c1.setAttribute('cx', x1); c1.setAttribute('cy', y1); c2.setAttribute('cx', x2); c2.setAttribute('cy', y2);
+    link.style.display = '';
+  }
+  let open = null, waitT = null;
+  function hideCard() {
+    clearTimeout(waitT); if (!open) return;
+    card.hidden = true; card.classList.remove('is-hover'); link.style.display = 'none';
+    if (open.band) { setBand('#hoverBand', null); if (board) board.lightLine(null); }
+    open = null;
+  }
+  function cardHTML(stn, keys, explicit) {
+    let h = keys.map(k => { const [t, x] = CONCEPTS[k]; return `<div class="pc-k"><b>${esc(t)}</b>${esc(x)}</div>`; }).join('');
+    h += `<button class="pc-x" data-pc="ok" type="button" aria-label="${esc(L2_('Schließen', 'Close'))}">✕</button>`;
+    if (!explicit) h += `<button class="pc-mute" data-pc="off" type="button" title="${esc(L2_('Keine Erklärkarten mehr', 'No more explanation cards'))}" aria-label="${esc(L2_('Keine Erklärkarten mehr', 'No more explanation cards'))}">🔕</button>`;
+    return h;
+  }
+  function place() {
+    if (!open || !board) return;
+    const p = board.screenOf(open.sid), pr = pane.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight;
+    card.classList.remove('at-left', 'at-right', 'at-top', 'at-bottom', 'free');
+    if (!p || !p.inside) { card.classList.add('free'); card.style.left = Math.max(8, (pr.width - w) / 2) + 'px'; card.style.top = '60px'; return; }
+    const x = p.x - pr.left, y = p.y - pr.top;
+    // above the part first (it covers lines that already ran), then below, then left or right of it
+    let left, top, side;
+    if (y - h - 46 >= 8) { side = 'at-top'; top = y - h - 46; left = Math.max(8, Math.min(pr.width - w - 8, x - 40)); card.style.setProperty('--px', Math.max(14, Math.min(w - 26, x - left)) + 'px'); }
+    else if (y + 40 + h <= pr.height - 8) { side = 'at-bottom'; top = y + 40; left = Math.max(8, Math.min(pr.width - w - 8, x - 40)); card.style.setProperty('--px', Math.max(14, Math.min(w - 26, x - left)) + 'px'); }
+    else if (x - 70 - w >= 8) { side = 'at-left'; left = x - 70 - w; top = Math.max(8, Math.min(pr.height - h - 8, y - 24)); }
+    else if (x + 70 + w <= pr.width - 8) { side = 'at-right'; left = x + 70; top = Math.max(8, Math.min(pr.height - h - 8, y - 24)); }
+    else { side = 'free'; left = Math.max(8, (pr.width - w) / 2); top = 8; }
+    card.classList.add(side); card.style.left = left + 'px'; card.style.top = top + 'px';
+  }
+  function follow() {
+    requestAnimationFrame(follow);
+    if (!open) return;
+    const r = st.runner;
+    if (r !== open.runner || (r && r.steps !== open.stepAt) || (typeof pred !== 'undefined' && pred.pending)) return hideCard();
+    place(); drawLink();
+  }
+  requestAnimationFrame(follow);
+  function showCard(stn, keys, explicit) {
+    hideCard();
+    if (!stn || !keys.length) return false;
+    const r = st.runner;
+    open = { sid: stn.sid, line: stn.line || 0, runner: r, stepAt: r ? r.steps : 0, band: false, keys, explicit };
+    card.innerHTML = cardHTML(stn, keys, explicit); card.hidden = false;
+    if (stn.line && st.code === ta.value) { scrollToLine(stn.line); setBand('#hoverBand', stn.line); if (board) board.lightLine(stn.line); open.band = true; }
+    place();
+    drawLink();
+    if (!explicit) { keys.forEach(k => { seen[k] = 1; }); saveSeen(); }
+    return true;
+  }
+  card.addEventListener('click', e => {
+    const b = e.target.closest('[data-pc]');
+    if (b && b.dataset.pc === 'off') { cardsOn = false; try { localStorage.setItem('pl.cards', 'off'); } catch (e2) {} const mb = $('#cardsBtn'); if (mb) mb.setAttribute('aria-pressed', 'false'); toast(L2_('Erklärkarten aus. Unter „Mehr“ kannst du sie wieder einschalten.', 'Explanation cards off. You can switch them on again under "More".')); }
+    hideCard();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) hideCard(); });
+  // after a step: wait until the forklift has finished, then explain a part that is new to this learner (at most one card per step)
+  function afterStep() {
+    clearTimeout(waitT);
+    const r = st.runner;
+    if (!cardsOn || !board || !r || !r.event || r.state === 'error' || r.state === 'done') return;
+    if (st.autoplay || st.running || mode.guided || board.isBlind() || (typeof free !== 'undefined' && free.on && !st.plan)) return;
+    const stn = st.plan && st.plan.stations.find(x => x.sid === r.event.sid);
+    const fresh = conceptsOf(stn).filter(k => !seen[k]).slice(0, 2);
+    if (!fresh.length) return;
+    const stepAt = r.steps, t0 = performance.now();
+    const tryShow = () => {
+      if (st.runner !== r || r.steps !== stepAt || !cardsOn) return;
+      if ((typeof pred !== 'undefined' && pred.pending) || st.running) return;
+      if ((board.busyMs() > 500 || board.holdMs() > 0) && performance.now() - t0 < 4000) { waitT = setTimeout(tryShow, 150); return; }
+      showCard(stn, fresh, false);
+    };
+    waitT = setTimeout(tryShow, 250);
+  }
+  // explain any part on request (click on a part, a line number or an entry of "Was ist was?")
+  function explainSid(sid) {
+    const stn = st.plan && st.plan.stations.find(x => x.sid === sid);
+    const keys = conceptsOf(stn);
+    if (!keys.length) return false;
+    return showCard(stn, keys.slice(0, 2), true);
+  }
+
+  // hover cards (like the hover hints in a code editor): rest the pointer on a part or a code line
+  let hoverT = null, hoverSid = null;
+  function hoverOk() {
+    return cardsOn !== null && board && st.plan && st.code === ta.value && !st.running && !st.autoplay && !mode.guided && !board.isBlind() && !(typeof pred !== 'undefined' && pred.pending);
+  }
+  function hoverSid_(sid, delay) {
+    if (sid === hoverSid) return;
+    hoverSid = sid; clearTimeout(hoverT);
+    if (open && open.hover && open.sid !== sid) hideCard();
+    if (!sid) return;
+    hoverT = setTimeout(() => {
+      if (hoverSid !== sid || !hoverOk() || (open && !open.hover)) return;
+      const stn = st.plan.stations.find(x => x.sid === sid), keys = conceptsOf(stn).slice(0, 2);
+      if (keys.length && showCard(stn, keys, true)) { open.hover = true; card.classList.add('is-hover'); }
+    }, delay);
+  }
+  const hoverPart = sid => hoverSid_(sid, 550);
+  const hoverCode = line => { const inf = line && st.plan && st.code === ta.value ? st.plan.lineInfo.get(line) : null; hoverSid_(inf ? inf.sid : null, 800); };
+  ta.addEventListener('keydown', () => { hoverSid = null; clearTimeout(hoverT); if (open && open.hover) hideCard(); });
+  var partHints = { after: afterStep, hide: hideCard, explain: explainSid, hoverPart, hoverCode, conceptsOf, CONCEPTS, reset() { seen = {}; saveSeen(); }, isOn: () => cardsOn };
+  window.__lagerPlan = () => st.plan;
+  // switch in "Mehr"
+  {
+    const mb = document.createElement('button'); mb.className = 'btn'; mb.id = 'cardsBtn'; mb.type = 'button';
+    mb.setAttribute('aria-pressed', cardsOn ? 'true' : 'false'); mb.textContent = L2_('Erklärkarten', 'Explanation cards');
+    mb.title = L2_('Ein neues Teil wird beim ersten Mal direkt am Brett erklärt', 'A new part is explained right on the board the first time it is used');
+    const anchor = $('#ropeBtn'); anchor.parentNode.insertBefore(mb, anchor);
+    mb.onclick = () => { cardsOn = mb.getAttribute('aria-pressed') !== 'true'; mb.setAttribute('aria-pressed', cardsOn); try { localStorage.setItem('pl.cards', cardsOn ? 'on' : 'off'); } catch (e) {} if (!cardsOn) hideCard(); };
+  }
+  // "Was ist was?": first the parts of THIS program (click: fly there and explain), the full catalogue on request
+  function legendProgram() {
+    const plan = st.plan; if (!plan || !board || !board.pieceImage) return '';
+    const rows = [], have = new Set();
+    const ordered = plan.stations.filter(s => s.kind !== 'end').slice().sort((a, b) => (a.lane === b.lane ? 0 : (a.lane || '') < (b.lane || '') ? -1 : 1) || b.y - a.y);
+    for (const s of ordered) for (const k of conceptsOf(s)) { if (have.has(k)) continue; have.add(k); rows.push([k, s]); }
+    if (!rows.length) return '';
+    let h = `<div class="pl-prog"><h4>${esc(L2_('In diesem Programm', 'In this program'))}</h4>`;
+    for (const [k, s] of rows) {
+      const code = String(s.full || s.label || '').split('\n')[0], im = s.line && code ? board.pieceImage(code) : null;
+      h += `<div class="pl-row pl-click" data-sid="${esc(s.sid)}" data-k="${esc(k)}" tabindex="0" role="button">${im ? `<img src="${im.url}" alt="" style="width:${Math.min(Math.round(im.w * .55), 170)}px">` : ''}<div>${s.line && code ? `<code>${esc(code)}</code>` : ''}<span><b>${esc(CONCEPTS[k][0])}</b></span></div></div>`;
+    }
+    return h + '</div>';
+  }
+  function goToPart(sid, k) {
+    const stn = st.plan && st.plan.stations.find(x => x.sid === sid); if (!stn) return;
+    $('#partsLegend').hidden = true;
+    if (board) board.focusRow(stn.y, { now: true });
+    setTimeout(() => { const keys = [k].concat(conceptsOf(stn).filter(x => x !== k)).slice(0, 2); showCard(stn, keys, true); }, 450);
+  }
+  $('#plBody').addEventListener('click', e => {
+    const row = e.target.closest('.pl-click'); if (row) return goToPart(row.dataset.sid, row.dataset.k);
+    if (e.target.closest('.pl-allbtn')) { const all = $('#plAll'); all.hidden = !all.hidden; e.target.closest('.pl-allbtn').textContent = all.hidden ? L2_('Alle Teile zeigen ▾', 'Show all parts ▾') : L2_('Alle Teile ausblenden ▴', 'Hide all parts ▴'); }
+    if (e.target.closest('.pl-reset')) { partHints.reset(); cardsOn = true; try { localStorage.setItem('pl.cards', 'on'); } catch (e2) {} const mb = $('#cardsBtn'); if (mb) mb.setAttribute('aria-pressed', 'true'); toast(L2_('Die Erklärkarten erscheinen wieder beim ersten Gebrauch.', 'The explanation cards will appear again at first use.')); }
+  });
+  $('#plBody').addEventListener('keydown', e => { const row = e.target.closest('.pl-click'); if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); goToPart(row.dataset.sid, row.dataset.k); } });
 
   // ---- Freies Bauen: an empty board and the parts bin
   var free = { on: false, back: 'b1_lager', cat: 0 };
@@ -14463,7 +14898,8 @@ if (typeof module !== 'undefined') module.exports = { Runner }; else window.PyRu
       board.onGarbage = refs => toast(refs.join(', ') + (refs.length > 1 ? ' have' : ' has') + ' no name any more: Python deletes ' + (refs.length > 1 ? 'them.' : 'the object.'));
       board.blockTarget = boardTarget; board.exprFor = exprForSid; board.codeStyle = true; board.onMoveLine = moveLines; board.loopVarOf = sid => { const s_ = st.plan && st.plan.stations.find(x => x.sid === sid), n = s_ && s_.line && findFor(s_.line); return n && n.target && n.target.type === 'Name' ? n.target.id : null; }; board.onEditLine = editLine; board.isRunning = () => st.running; board.animScale = animScale();
       board.onBlockDrop = (id, info, x) => dropCode(id, boardTarget(info, x));
-      board.onHoverPart = info => {
+      board.onHoverPart = (info, m) => {
+        partHints.hoverPart(info && m && m.userData.nodeId ? m.userData.nodeId : null);
         hotGuide(info ? (info.headerLine || (st.plan && st.plan.blocks.some(b => b.start === info.line) ? info.line : null)) : null);
         // a piece under the pointer lights up its line in the code, and the piece itself gets the frame
         const fresh = st.code === ta.value, line = fresh && info ? (info.headerLine || info.line || null) : null;
